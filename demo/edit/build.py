@@ -1,96 +1,138 @@
-"""Tempo edit of the build video, following demo/edit/design-memo.md (box table).
+"""Tempo edit of the build video (see demo/edit/design-memo.md for the box table).
 
-Builds out/edit/rough.mp4 (raw captures cut / sped / frozen, no text) and
-out/edit/events.json + scenarios/tempo-cut.json for the recorder's file source,
-which adds the window frame, captions, titles and click markers in one render.
-Run from the repo root: python3 demo/edit/build.py
+Every shot is normalised to 1920x1080: the footage sits in a 1504x940 area at the top
+(cropped to the part of the board that matters, so text stays legible) and a caption
+band (HTML rendered by the browser, so Japanese uses the system font) sits below it.
+Cards are full-frame HTML renders. Scenes are joined with short cross-fades.
+
+Run from the repo root: python3 demo/edit/build.py   (needs ffmpeg and agent-browser)
 """
-import json
 import os
 import subprocess
+import urllib.parse
 
-FPS = 30
-W, H = 1440, 900
+ROOT = os.getcwd()
 OUT = "out/edit"
-os.makedirs(OUT, exist_ok=True)
+IMG = f"{OUT}/img"
+CLIP = f"{OUT}/clips"
+FINAL = "out/vikunja-cleanroom-tempo.mp4"
+FPS = 30
+BG = "0x0f1218"
+AREA_W, AREA_H, AREA_X = 1504, 940, 208  # 16:10 footage area above the caption band
+XFADE = 0.35
+os.makedirs(IMG, exist_ok=True)
+os.makedirs(CLIP, exist_ok=True)
 
-SRC = {
-    "b1": "out/board-01-harness-spec-plan.project/capture.mp4",
-    "b2": "out/board-02-implement.project/capture.mp4",
-    "app": "out/app-demo.project/capture.mp4",
-    "b3": "out/board-03-review-release.project/capture.mp4",
-}
+B1 = "out/board-01-harness-spec-plan.project/capture.mp4"
+B2 = "out/board-02-implement.project/capture.mp4"
+B3 = "out/board-03-review-release.project/capture.mp4"
+APP = "out/app-demo.project/capture.marked.mp4"  # app footage with the click markers burned in
 
-# Box table: (box, source, start s, end s, speed | None for freeze, freeze seconds, caption, title)
-CUTS = [
-    ("起", "b1", 1.0, None, None, 2.5, "「Vikunja を作って」から始める", "依頼は1行だけ"),
-    ("承1", "b1", 0.0, 213.0, 36, None, "書く前に質問し、受け入れ条件25件の仕様にする", None),
-    ("承2", "b2", 0.0, 1098.0, 130, None, "2体のエージェントが server と web を並列に実装", None),
-    # 承3: captions come from the app's own events. Repetitive input (register, 3 task adds) runs faster.
-    ("承3a", "app", 1.5, 8.0, 2.5, None, None, None),
-    ("承3b", "app", 8.0, 14.1, 2.0, None, None, None),
-    ("承3c", "app", 14.1, 30.3, 1.4, None, None, None),
-    ("承4", "b3", 0.0, 330.0, 110, None, "書いた本人ではなく、記憶を持たないレビュアーが見る", None),
-    ("転", "b3", 336.0, None, None, 4.5, "51件目以降が消える／保存のたびに期限が書き換わる", "差し戻し"),
-    ("結1", "b3", 336.0, 832.0, 124, None, "指摘を再現するテストを書いてから直す", None),
-    ("結2", "b3", 832.0, 1240.0, 100, None, "別の目がもう一度確かめて APPROVE", None),
-    ("結3", "app", 30.2, None, None, 3.0, "仕様25件・80 tests・レビュー2回", "Vikunja クローン"),
+# Crop boxes (x, y, w, h) on the 1440x900 board, all 16:10 so they scale into the footage area.
+# The 5th value lists edges where the crop cuts through content; those edges fade into the background.
+PHASES = (0, 0, 1000, 625, "r")    # header + pipeline (phases 1-4) + tasks: shows the phase moving
+TASKS = (20, 186, 752, 470, "")    # task list: shows tasks ticking off
+ACTIVITY = (768, 404, 656, 410, "b")  # activity log: newest event on top
+
+# Scenes: list of shots. Shots inside a scene are hard-cut; scenes are cross-faded.
+# shot = (source, start, end, speed, crop, chip, tone, caption) | ("card", kind, seconds)
+SCENES = [
+    [("card", "open", 2.6)],
+    [(B1, 0, 213, 40, PHASES, "spec-interviewer", "", "書く前に質問し、受け入れ条件25件の仕様にする")],
+    [(B2, 0, 1098, 125, TASKS, "task-executor-handoff", "", "2体のエージェントが server と web を並列に実装")],
+    [
+        (APP, 1.5, 6.9, 2.5, None, "完成したアプリ", "ok", "新規ユーザーとして登録し、ログインする"),
+        (APP, 8.2, 14.0, 2.0, None, "完成したアプリ", "ok", "プロジェクトを作り、やることを書き出す"),
+        (APP, 14.0, 20.9, 1.4, None, "完成したアプリ", "ok", "期限・優先度・ラベル・列を1画面で編集する"),
+        (APP, 20.9, 24.9, 1.3, None, "完成したアプリ", "ok", "完了にすると、カンバンの Done 列へ自動で移る"),
+        (APP, 25.6, 27.6, 1.0, None, "完成したアプリ", "ok", "再読み込みしても列とログイン状態は保たれる"),
+    ],
+    [(B3, 0, 340, 110, ACTIVITY, "adversarial-review-gate", "", "書いた本人ではなく、記憶を持たないレビュアーが見る")],
+    [("card", "turn", 4.2)],
+    [(B3, 336, 832, 140, ACTIVITY, "task-executor-handoff", "", "指摘を再現するテストを先に書いてから直す")],
+    [(B3, 832, 1240, 120, ACTIVITY, "adversarial-review-gate", "ok", "別の目がもう一度確かめて APPROVE")],
+    [("card", "end", 3.4)],
 ]
 
-inputs, filters, labels = [], [], []
-events, titles = [], []
-t = 0.0  # output timeline (seconds)
-for i, (box, src, start, end, speed, freeze, caption, title) in enumerate(CUTS):
-    inputs += ["-i", SRC[src]]
-    norm = f"scale={W}:{H},setsar=1,fps={FPS}"
-    if freeze is not None:
-        n = int(freeze * FPS)
-        dim = ",eq=brightness=-0.25:saturation=0.6" if title else ""
-        f = f"[{i}:v]trim=start={start}:duration=0.1,setpts=PTS-STARTPTS,{norm},trim=end_frame=1,loop=loop={n - 1}:size=1:start=0,setpts=N/{FPS}/TB{dim}[v{i}]"
-        dur = freeze
-    else:
-        dur = (end - start) / speed
-        f = f"[{i}:v]trim=start={start}:end={end},setpts=(PTS-STARTPTS)/{speed},{norm}[v{i}]"
-    filters.append(f)
-    labels.append(f"[v{i}]")
-    if caption:
-        events.append({"tMs": int((t + 0.15) * 1000), "kind": "mark", "caption": caption})
-    if title:
-        titles.append({"text": title, "startMs": int(t * 1000), "endMs": int((t + min(dur, 2.2)) * 1000)})
-    if src == "app" and freeze is None:
-        # Re-map the app recording's click/type events (markers, zoom, captions) onto the cut.
-        app = json.load(open("out/app-demo.project/events.json"))
-        for e in app if isinstance(app, list) else app["events"]:
-            if not (start <= e["tMs"] / 1000 <= end):
-                continue
-            e2 = dict(e)
-            e2["tMs"] = int((t + (e["tMs"] / 1000 - start) / speed) * 1000)
-            e2.pop("redact", None)
-            if e2["kind"] == "navigate":
-                e2["kind"] = "mark"
-                e2.pop("point", None)
-            events.append(e2)
-    print(f"{box:4} {t:6.1f}s +{dur:5.1f}s  {caption or ''}")
-    t += dur
 
-filters.append("".join(labels) + f"concat=n={len(CUTS)}:v=1:a=0[out]")
-subprocess.run(
-    ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(filters), "-map", "[out]",
-     "-c:v", "libx264", "-crf", "18", "-preset", "fast", "-pix_fmt", "yuv420p", f"{OUT}/rough.mp4"],
-    check=True,
-)
-events.sort(key=lambda e: e["tMs"])
-json.dump(events, open(f"{OUT}/events.json", "w"), ensure_ascii=False, indent=1)
-scenario = {
-    "name": "tempo-cut",
-    "source": {"type": "file", "path": f"{OUT}/rough.mp4", "events": f"{OUT}/events.json"},
-    "edit": {
-        "zoom": {"depth": 1, "leadMs": 300, "holdMs": 900},
-        "captionFontSize": 34,
-        "titleFontSize": 72,
-        "titles": titles,
-    },
-    "output": {"path": "out/vikunja-cleanroom-tempo.mp4", "quality": "good"},
-}
-json.dump(scenario, open("scenarios/tempo-cut.json", "w"), ensure_ascii=False, indent=2)
-print(f"total {t:.1f}s, events {len(events)}, titles {len(titles)}")
+def sh(*args):
+    subprocess.run(list(args), check=True)
+
+
+def render_png(params: dict, w: int, h: int, path: str):
+    # A distinct query string forces a real page load (a hash-only change would not re-run the script).
+    query = urllib.parse.urlencode({"v": os.path.basename(path)})
+    url = "file://" + os.path.join(ROOT, "demo/edit/overlay.html") + "?" + query + "#" + urllib.parse.urlencode(params)
+    sh("agent-browser", "--session", "overlay", "set", "viewport", str(w), str(h))
+    sh("agent-browser", "--session", "overlay", "open", url)
+    sh("agent-browser", "--session", "overlay", "wait", "300")
+    sh("agent-browser", "--session", "overlay", "screenshot", path)
+
+
+def card_clip(kind: str, seconds: float, path: str) -> float:
+    png = f"{IMG}/card-{kind}.png"
+    render_png({"kind": kind}, 1920, 1080, png)
+    sh("ffmpeg", "-v", "error", "-y", "-loop", "1", "-t", str(seconds), "-i", png,
+       "-vf", f"scale=1920:1080,fps={FPS},format=yuv420p", "-c:v", "libx264", "-crf", "16", "-preset", "fast", path)
+    return seconds
+
+
+def shot_clip(i: int, src, start, end, speed, crop, chip, tone, caption, path: str) -> float:
+    band = f"{IMG}/band-{i:02d}.png"
+    render_png({"kind": "band", "chip": chip, "tone": tone, "text": caption}, 1920, 140, band)
+    crop_f = f"crop={crop[2]}:{crop[3]}:{crop[0]}:{crop[1]}," if crop else ""
+    edges = crop[4] if crop else ""
+    # Background-coloured ramps (alpha 0 -> 255) laid over the edges the crop cuts through.
+    fades, chain, last = [], "", "a"
+    if "r" in edges:
+        fades.append((f"color=c={BG}:s=240x{AREA_H}:r={FPS},format=rgba,geq=r=15:g=18:b=24:a='255*X/W'", AREA_X + AREA_W - 240, 0))
+    if "b" in edges:
+        fades.append((f"color=c={BG}:s={AREA_W}x160:r={FPS},format=rgba,geq=r=15:g=18:b=24:a='255*Y/H'", AREA_X, AREA_H - 160))
+    for k, (src_f, x, y) in enumerate(fades):
+        chain += f";{src_f}[f{k}];[{last}][f{k}]overlay={x}:{y}:shortest=1[e{k}]"
+        last = f"e{k}"
+    vf = (
+        f"[0:v]trim=start={start}:end={end},setpts=(PTS-STARTPTS)/{speed},fps={FPS},"
+        f"{crop_f}scale={AREA_W}:{AREA_H}:flags=lanczos,setsar=1[v];"
+        f"color=c={BG}:s=1920x1080:r={FPS}[bg];"
+        f"[bg][v]overlay={AREA_X}:0:shortest=1[a]{chain};[{last}][1:v]overlay=0:{AREA_H}[o];[o]format=yuv420p[out]"
+    )
+    sh("ffmpeg", "-v", "error", "-y", "-i", src, "-i", band, "-filter_complex", vf, "-map", "[out]",
+       "-c:v", "libx264", "-crf", "16", "-preset", "fast", path)
+    return (end - start) / speed
+
+
+scene_files, scene_durs, n = [], [], 0
+for s_i, scene in enumerate(SCENES):
+    parts = []
+    for shot in scene:
+        n += 1
+        path = f"{CLIP}/{n:02d}.mp4"
+        dur = card_clip(shot[1], shot[2], path) if shot[0] == "card" else shot_clip(n, *shot, path)
+        parts.append((path, dur))
+        print(f"scene {s_i} shot {n:02d} {dur:5.2f}s")
+    if len(parts) == 1:
+        scene_files.append(parts[0][0])
+        scene_durs.append(parts[0][1])
+    else:  # hard cuts inside a scene
+        lst = f"{CLIP}/scene-{s_i}.txt"
+        open(lst, "w").write("".join(f"file '{os.path.abspath(p)}'\n" for p, _ in parts))
+        path = f"{CLIP}/scene-{s_i}.mp4"
+        sh("ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", path)
+        scene_files.append(path)
+        scene_durs.append(sum(d for _, d in parts))
+subprocess.run(["agent-browser", "--session", "overlay", "close"], capture_output=True)
+
+# Cross-fade scenes.
+inputs, chain, acc = [], [], scene_durs[0]
+for f in scene_files:
+    inputs += ["-i", f]
+prev = "0:v"
+for k in range(1, len(scene_files)):
+    label = f"x{k}"
+    chain.append(f"[{prev}][{k}:v]xfade=transition=fade:duration={XFADE}:offset={acc - XFADE:.3f}[{label}]")
+    acc += scene_durs[k] - XFADE
+    prev = label
+sh("ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(chain), "-map", f"[{prev}]",
+   "-c:v", "libx264", "-crf", "20", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", FINAL)
+print(f"total {acc:.1f}s -> {FINAL}")
