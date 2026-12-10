@@ -44,7 +44,7 @@ export function Projects() {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
-        <button type="submit" className="primary">
+        <button type="submit" id="create-project" className="primary">
           作成
         </button>
       </form>

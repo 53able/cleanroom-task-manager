@@ -141,10 +141,10 @@ export function TaskDetail({
           </p>
         )}
         <div className="detail-actions">
-          <button type="button" className="primary" onClick={save} disabled={saving || !task}>
+          <button type="button" id="task-save" className="primary" onClick={save} disabled={saving || !task}>
             保存
           </button>
-          <button type="button" onClick={onClose}>
+          <button type="button" id="task-close" onClick={onClose}>
             閉じる
           </button>
         </div>

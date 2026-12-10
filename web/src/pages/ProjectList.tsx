@@ -64,7 +64,7 @@ export function ProjectList({ projectId }: { projectId: number }) {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
-        <button type="submit" className="primary">
+        <button type="submit" id="add-task" className="primary">
           追加
         </button>
       </form>

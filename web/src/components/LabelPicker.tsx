@@ -91,7 +91,7 @@ export function LabelPicker({
             </option>
           ))}
         </select>
-        <button type="button" onClick={addSelected}>
+        <button type="button" id="label-add" onClick={addSelected}>
           追加
         </button>
       </div>
@@ -109,7 +109,7 @@ export function LabelPicker({
             }
           }}
         />
-        <button type="button" onClick={createAndAttach}>
+        <button type="button" id="label-create" onClick={createAndAttach}>
           作成
         </button>
       </div>

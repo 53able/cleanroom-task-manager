@@ -70,7 +70,7 @@ export function Login({ mode }: { mode: "login" | "register" }) {
             {error}
           </p>
         )}
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" id="auth-submit" className="primary" disabled={busy}>
           {isRegister ? "登録" : "ログイン"}
         </button>
         <p className="auth-switch">
