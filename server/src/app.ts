@@ -4,6 +4,7 @@ import { requireAuth } from "./auth";
 import { ApiError, ErrorCode } from "./http";
 import { authRoutes } from "./routes/auth";
 import { bucketRoutes } from "./routes/buckets";
+import { labelRoutes } from "./routes/labels";
 import { projectRoutes } from "./routes/projects";
 import { taskRoutes } from "./routes/tasks";
 
@@ -66,6 +67,7 @@ export function createApp(db: Database, opts: AppOptions = {}) {
   api.route("/", projectRoutes(db));
   api.route("/", taskRoutes(db));
   api.route("/", bucketRoutes(db));
+  api.route("/", labelRoutes(db));
 
   app.route("/api/v1", api);
   return app;

@@ -37,7 +37,7 @@ Execution mode: 2 並列ストリーム（server / web）。各ストリーム�
 - Verify: `bun test server/src/buckets.test.ts`
 
 ## T6: ラベルとタスクラベル
-- [ ] Status
+- [x] Status
 - Done when: `bun test server/src/labels.test.ts` が AC16・AC17 とラベルの AC8 を検証してグリーン
 - Depends on: T4
 - Files: `server/src/repo/labels.ts`, `server/src/routes/labels.ts`, `server/src/labels.test.ts`

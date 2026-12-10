@@ -75,6 +75,24 @@ export const MIGRATIONS: string[] = [
     UNIQUE (project_id, "index")
   )`,
   "CREATE INDEX tasks_bucket ON tasks(bucket_id)",
+  // v4 (T6): labels and the task↔label join.
+  `CREATE TABLE labels (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    hex_color TEXT NOT NULL DEFAULT '',
+    created_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created TEXT NOT NULL,
+    updated TEXT NOT NULL
+  )`,
+  "CREATE INDEX labels_owner ON labels(created_by)",
+  `CREATE TABLE label_tasks (
+    task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    label_id INTEGER NOT NULL REFERENCES labels(id) ON DELETE CASCADE,
+    created TEXT NOT NULL,
+    PRIMARY KEY (task_id, label_id)
+  )`,
+  "CREATE INDEX label_tasks_label ON label_tasks(label_id)",
 ];
 
 export function schemaVersion(db: Database): number {

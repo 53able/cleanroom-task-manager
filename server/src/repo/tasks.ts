@@ -1,5 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { badRequest, ErrorCode, forbidden, notFound, now, type Page, ZERO_DATE } from "../http";
+import { labelsForTask } from "./labels";
 import { kanbanView, loadOwnedProject } from "./projects";
 import { getUser } from "./users";
 
@@ -57,7 +58,7 @@ export function taskJson(db: Database, t: TaskRow) {
     ...t,
     done: t.done === 1,
     identifier: `#${t.index}`,
-    labels: [] as unknown[],
+    labels: labelsForTask(db, t.id),
     created_by: getUser(db, t.created_by),
   };
 }
