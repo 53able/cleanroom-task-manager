@@ -1,6 +1,8 @@
 import type { Database } from "bun:sqlite";
 import { Hono } from "hono";
+import { requireAuth } from "./auth";
 import { ApiError, ErrorCode } from "./http";
+import { authRoutes } from "./routes/auth";
 
 export type AppEnv = { Variables: { userId: number } };
 export type AppOptions = { jwtSecret?: string; log?: (line: string) => void };
@@ -25,7 +27,10 @@ export function createApp(db: Database, opts: AppOptions = {}) {
   });
   app.notFound((c) => c.json({ code: ErrorCode.routeNotFound, message: "Not found." }, 404));
 
+  const secret = opts.jwtSecret ?? crypto.randomUUID() + crypto.randomUUID();
   const api = new Hono<AppEnv>();
+  const publicPaths = new Set(["/api/v1/health", "/api/v1/info", "/api/v1/register", "/api/v1/login"]);
+  api.use("*", requireAuth(db, secret, publicPaths));
   api.get("/health", (c) => {
     db.query("SELECT 1").get();
     return c.json({ status: "ok" });
@@ -53,6 +58,8 @@ export function createApp(db: Database, opts: AppOptions = {}) {
       public_teams_enabled: false,
     }),
   );
+
+  api.route("/", authRoutes(db, secret));
 
   app.route("/api/v1", api);
   return app;

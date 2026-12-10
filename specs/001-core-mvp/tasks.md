@@ -9,7 +9,7 @@ Execution mode: 2 並列ストリーム（server / web）。各ストリーム�
 - Verify: `bun test server/src/app.test.ts`
 
 ## T2: 認証（register / login / user）
-- [ ] Status
+- [x] Status
 - Done when: `bun test server/src/auth.test.ts` が AC1〜AC4 を検証してグリーン
 - Depends on: T1
 - Files: `server/src/auth.ts`, `server/src/repo/users.ts`, `server/src/routes/auth.ts`, `server/src/auth.test.ts`

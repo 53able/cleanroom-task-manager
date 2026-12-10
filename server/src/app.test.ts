@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MIGRATIONS, migrate, openDb, schemaVersion } from "./db";
-import { setup } from "./testkit";
+import { login, setup } from "./testkit";
 
 describe("T1 foundation", () => {
   // AC24: health endpoint is the liveness probe for the single process.
@@ -29,8 +29,10 @@ describe("T1 foundation", () => {
   test("each request logs one JSON line", async () => {
     const lines: string[] = [];
     const { call } = setup({ log: (l) => lines.push(l) });
+    const token = await login(call, "logger");
+    lines.length = 0;
     await call("GET", "/health");
-    await call("GET", "/does-not-exist");
+    await call("GET", "/does-not-exist", token);
     expect(lines.length, `expected 2 log lines, got ${lines.length}: ${lines.join("\n")}`).toBe(2);
     const first = JSON.parse(lines[0] ?? "");
     const second = JSON.parse(lines[1] ?? "");
@@ -46,7 +48,7 @@ describe("T1 foundation", () => {
   // Error bodies must always be {code, message} so the web client can show them uniformly.
   test("unknown route returns {code,message} 404", async () => {
     const { call } = setup();
-    const res = await call("GET", "/nope");
+    const res = await call("GET", "/nope", await login(call, "nobody"));
     expect(res.status, `expected 404, got ${res.status}`).toBe(404);
     expect(typeof res.body.code, `code expected number in ${JSON.stringify(res.body)}`).toBe("number");
     expect(typeof res.body.message, `message expected string in ${JSON.stringify(res.body)}`).toBe("string");

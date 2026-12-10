@@ -43,3 +43,14 @@ export async function call(
 }
 
 export type Db = Database;
+
+type Caller = (method: string, path: string, token?: string, body?: unknown) => Promise<Res & { body: Json }>;
+
+/** Registers `name` and returns a bearer token for it. */
+export async function login(c: Caller, name: string): Promise<string> {
+  const password = "password-123";
+  await c("POST", "/register", undefined, { username: name, email: `${name}@example.com`, password });
+  const res = await c("POST", "/login", undefined, { username: name, password });
+  if (res.status !== 200) throw new Error(`login failed for ${name}: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body.token;
+}
