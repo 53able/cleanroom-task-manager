@@ -1,4 +1,4 @@
-import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from "react";
 import { api, errorMessage, getAll, type Label } from "../api";
 
 export function LabelPicker({
@@ -15,6 +15,8 @@ export function LabelPicker({
   const [all, setAll] = useState<Label[]>([]);
   const [selected, setSelected] = useState("");
   const [newTitle, setNewTitle] = useState("");
+  // Guards create-and-attach against a double Enter creating the same label twice (re-review #1).
+  const creating = useRef(false);
 
   useEffect(() => {
     getAll<Label>("/labels")
@@ -35,7 +37,8 @@ export function LabelPicker({
     if (!label) return;
     try {
       await attach(label);
-      setSelected("");
+      // Only clear if the user has not picked another label while the request was in flight.
+      setSelected((s) => (s === String(label.id) ? "" : s));
     } catch (e) {
       onError(errorMessage(e));
     }
@@ -43,7 +46,8 @@ export function LabelPicker({
 
   async function createAndAttach() {
     const title = newTitle.trim();
-    if (!title) return;
+    if (!title || creating.current) return;
+    creating.current = true;
     try {
       const created = await api.put<Label>("/labels", { title });
       setAll((prev) => [...prev, created]);
@@ -51,6 +55,8 @@ export function LabelPicker({
       setNewTitle("");
     } catch (e) {
       onError(errorMessage(e));
+    } finally {
+      creating.current = false;
     }
   }
 
