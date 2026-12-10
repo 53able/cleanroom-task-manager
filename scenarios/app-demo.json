@@ -1,0 +1,193 @@
+{
+  "name": "app-demo",
+  "source": {
+    "type": "browser",
+    "url": "http://localhost:3456/#/register",
+    "viewport": [
+      1280,
+      800
+    ]
+  },
+  "steps": [
+    {
+      "action": "mark",
+      "caption": "完成したクローンを、新規ユーザーとして触ってみる",
+      "waitMs": 1500
+    },
+    {
+      "action": "fill",
+      "target": "#username",
+      "value": "demo",
+      "waitMs": 400
+    },
+    {
+      "action": "fill",
+      "target": "#email",
+      "value": "demo@example.com",
+      "waitMs": 400
+    },
+    {
+      "action": "fill",
+      "target": "#password",
+      "value": "demo-pass-123",
+      "waitMs": 400
+    },
+    {
+      "action": "click",
+      "target": "#auth-submit",
+      "caption": "アカウントを作ってからログインする",
+      "waitMs": 1200,
+      "allowDestructive": true
+    },
+    {
+      "action": "fill",
+      "target": "#username",
+      "value": "demo",
+      "waitMs": 400
+    },
+    {
+      "action": "fill",
+      "target": "#password",
+      "value": "demo-pass-123",
+      "waitMs": 400
+    },
+    {
+      "action": "click",
+      "target": "#auth-submit",
+      "waitMs": 1500,
+      "allowDestructive": true
+    },
+    {
+      "action": "fill",
+      "target": "#new-project-title",
+      "value": "引っ越し準備",
+      "caption": "タスクの入れ物になるプロジェクトを作る",
+      "waitMs": 500
+    },
+    {
+      "action": "click",
+      "target": "#create-project",
+      "waitMs": 1500
+    },
+    {
+      "action": "fill",
+      "target": "#new-task-title",
+      "value": "段ボールを注文する",
+      "caption": "やることを次々に書き出す",
+      "waitMs": 300
+    },
+    {
+      "action": "press",
+      "key": "Enter",
+      "waitMs": 800
+    },
+    {
+      "action": "fill",
+      "target": "#new-task-title",
+      "value": "電気・ガスの解約",
+      "waitMs": 300
+    },
+    {
+      "action": "press",
+      "key": "Enter",
+      "waitMs": 800
+    },
+    {
+      "action": "fill",
+      "target": "#new-task-title",
+      "value": "住所変更届を出す",
+      "waitMs": 300
+    },
+    {
+      "action": "press",
+      "key": "Enter",
+      "waitMs": 1200
+    },
+    {
+      "action": "click",
+      "target": "li.task-row:nth-child(2) .task-title",
+      "caption": "期限が近い手続きに詳細を足す",
+      "waitMs": 1000
+    },
+    {
+      "action": "fill",
+      "target": "#task-description",
+      "value": "引っ越し前日までに電気とガスを止める",
+      "waitMs": 500
+    },
+    {
+      "action": "fill",
+      "target": "#task-due",
+      "value": "2026-12-20",
+      "waitMs": 500
+    },
+    {
+      "action": "select",
+      "target": "#task-priority",
+      "value": "4",
+      "caption": "優先度を「緊急」にして目立たせる",
+      "waitMs": 800
+    },
+    {
+      "action": "fill",
+      "target": "#new-label-title",
+      "value": "手続き",
+      "waitMs": 400
+    },
+    {
+      "action": "click",
+      "target": "#label-create",
+      "caption": "同じ種類の作業をラベルでまとめる",
+      "waitMs": 1000
+    },
+    {
+      "action": "select",
+      "target": "#task-bucket",
+      "value": "Doing",
+      "caption": "着手したのでカンバンの Doing 列へ",
+      "waitMs": 800
+    },
+    {
+      "action": "click",
+      "target": "#task-save",
+      "waitMs": 1500
+    },
+    {
+      "action": "click",
+      "target": "li.task-row:nth-child(3) input[type=checkbox]",
+      "caption": "終わったタスクはチェックで完了にする",
+      "waitMs": 1500
+    },
+    {
+      "action": "click",
+      "target": "a[href$=\"/kanban\"]",
+      "caption": "カンバンで進み具合を見る。完了は Done 列へ自動で移る",
+      "waitMs": 2500
+    },
+    {
+      "action": "open",
+      "url": "http://localhost:3456/?reload=1#/projects/1/kanban",
+      "caption": "再読み込みしても列とログイン状態は保たれる",
+      "waitMs": 3000
+    }
+  ],
+  "edit": {
+    "zoom": {
+      "depth": 1,
+      "leadMs": 400,
+      "holdMs": 1500
+    },
+    "captionFontSize": 30,
+    "titles": [
+      {
+        "text": "Vikunja クリーンルーム実装 — 完成したアプリ",
+        "startMs": 0,
+        "endMs": 1500
+      }
+    ]
+  },
+  "output": {
+    "path": "out/app-demo.mp4",
+    "quality": "good"
+  }
+}

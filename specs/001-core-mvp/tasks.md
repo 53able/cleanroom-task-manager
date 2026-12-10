@@ -72,7 +72,7 @@ Execution mode: 2 並列ストリーム（server / web）。各ストリーム�
 - Verify: `make build`
 
 ## T11: 結合とデモ録画（UI 受け入れ確認）
-- [ ] Status
+- [x] Status
 - Done when: `run scenarios/app-demo.json` が ok:true で、inspectSheet の全コマで AC18〜AC21 の操作結果が目視確認できる
 - Depends on: T6, T9, T10
 - Files: `scenarios/app-demo.json`
