@@ -65,7 +65,7 @@ Execution mode: 2 並列ストリーム（server / web）。各ストリーム�
 - Verify: `make build`
 
 ## T10: カンバン表示
-- [ ] Status
+- [x] Status
 - Done when: `make build` が通り、T11 のデモ録画で列変更が再読み込み後も保たれる（AC21）
 - Depends on: T8
 - Files: `web/src/pages/ProjectKanban.tsx`, `web/src/components/KanbanColumn.tsx`
