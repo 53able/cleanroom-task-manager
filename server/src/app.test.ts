@@ -3,8 +3,9 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createApp } from "./app";
 import { MIGRATIONS, migrate, openDb, schemaVersion } from "./db";
-import { login, setup } from "./testkit";
+import { call, login, setup } from "./testkit";
 
 describe("T1 foundation", () => {
   // AC24: health endpoint is the liveness probe for the single process.
@@ -104,6 +105,75 @@ describe("T1 foundation", () => {
       const row = db.query<{ v: string }, []>("SELECT v FROM probe").get();
       expect(row?.v, "probe row survives reopen").toBe("x");
       db.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  // [review-fix S5] AC25 with the real schema: a DB created by a v1 binary (users only) with data is upgraded by
+  // openDb to the latest version, the existing row survives, and the upgraded DB is fully usable.
+  test("a real v1 DB with data upgrades to the latest schema", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "vk-v1-"));
+    try {
+      const path = join(dir, "v1.db");
+      let db = new Database(path, { create: true, strict: true });
+      migrate(db, MIGRATIONS.slice(0, 1));
+      expect(schemaVersion(db), "starts at schema v1").toBe(1);
+      const hash = await Bun.password.hash("password-123", { algorithm: "argon2id" });
+      db.run(
+        "INSERT INTO users (username, email, password, created, updated) VALUES ('old', 'old@example.com', ?, 'c', 'u')",
+        [hash],
+      );
+      db.close();
+
+      db = openDb(path);
+      expect(schemaVersion(db), "openDb upgrades to the latest version").toBe(MIGRATIONS.length);
+      const row = db.query<{ username: string; created: string }, []>("SELECT username, created FROM users").get();
+      expect(row, `v1 user row must survive: ${JSON.stringify(row)}`).toEqual({ username: "old", created: "c" });
+      const app = createApp(db, { jwtSecret: "s", log: () => {} });
+      const res = await call(app, "POST", "/login", undefined, { username: "old", password: "password-123" });
+      expect(res.status, `pre-existing user logs in after upgrade, got ${res.status}`).toBe(200);
+      const p = await call(app, "PUT", "/projects", res.body.token, { title: "after upgrade" });
+      expect(p.status, `new tables usable after upgrade, got ${p.status} ${JSON.stringify(p.body)}`).toBe(201);
+      db.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // [review-fix S5] AC23 across connections: two processes' worth of connections on one WAL file DB.
+  // bun:sqlite is synchronous and each createTask runs BEGIN IMMEDIATE ... COMMIT without yielding, so in one JS
+  // thread two transactions cannot truly overlap. What we can test is two separate connections (each with its own
+  // app) whose requests interleave at every await point; index uniqueness then rests on BEGIN IMMEDIATE + the
+  // UNIQUE(project_id, "index") constraint rather than on shared in-process state.
+  test("two connections on one file DB creating tasks alternately get unique indexes", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "vk-conc-"));
+    try {
+      const path = join(dir, "conc.db");
+      const db1 = openDb(path);
+      const db2 = openDb(path);
+      const app1 = createApp(db1, { jwtSecret: "shared", log: () => {} });
+      const app2 = createApp(db2, { jwtSecret: "shared", log: () => {} });
+      const token = await login((m, p, t, b) => call(app1, m, p, t, b), "conc");
+      const project = (await call(app2, "PUT", "/projects", token, { title: "P" })).body;
+      const results = await Promise.all(
+        Array.from({ length: 20 }, (_, i) =>
+          call(i % 2 === 0 ? app1 : app2, "PUT", `/projects/${project.id}/tasks`, token, { title: `t${i}` }),
+        ),
+      );
+      const statuses = results.map((r) => r.status);
+      expect(
+        statuses.every((s) => s === 201),
+        `all creates should be 201: ${statuses}`,
+      ).toBe(true);
+      const indexes = db1
+        .query<{ index: number }, [number]>('SELECT "index" FROM tasks WHERE project_id = ? ORDER BY "index"')
+        .all(project.id)
+        .map((r) => r.index);
+      expect(indexes, `indexes seen by connection 1: ${indexes}`).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+      const fromConn2 = db2.query<{ n: number }, []>('SELECT COUNT(DISTINCT "index") AS n FROM tasks').get()?.n;
+      expect(fromConn2, "connection 2 sees the same 20 distinct indexes").toBe(20);
+      db1.close();
+      db2.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

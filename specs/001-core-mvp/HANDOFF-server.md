@@ -9,14 +9,14 @@ spec.md の API 節を Bun + Hono 5 + bun:sqlite で実装し、AC1〜AC17・AC2
 - マイグレーション: `schema_version` に適用済み件数を保存。`MIGRATIONS` は追加のみ（v1 users, v2 projects/views/buckets, v3 tasks, v4 labels）。DB の版が新しい場合は何もしない（旧バイナリで起動可）
 - 削除は FK `ON DELETE CASCADE`（foreign_keys=ON）。プロジェクト削除は子プロジェクトも削除
 - タスク更新は部分更新（body にあるキーだけ変える）。全体を送るクライアントでも動く
-- done 同期: リクエストで bucket_id が変わればバケットが done を決める。変わらなければ done の変化がバケットを決める
+- done 同期: リクエストで bucket_id が変わればバケットだけが done を決める（同時に送られた done は無視）。変わらなければ done の変化がバケットを決める。既定バケットが done バケットになることはない（残りが done バケットだけなら done_bucket_id=0）
 - タスクの bucket_id はタスク行に1列（MVP ではプロジェクトごとに kanban view が1つのため）
 - 認証 middleware は /api/v1 全体に掛かる（health/info/register/login を除く）。トークン無しの未知ルートは 401
 
 ## Error codes (body `{code, message}`)
 | HTTP | code | 意味 |
 | --- | --- | --- |
-| 400 | 2002 | 入力不正（JSON 不正、title 空、priority 範囲外、未知 sort_by など） |
+| 400 | 2002 | 入力不正（JSON 不正、title 空、priority 範囲外、未知 sort_by、page が大きすぎる など） |
 | 400 | 1001 / 1002 | username / email 重複 |
 | 400 | 8001 | 同じラベルを二重付与 |
 | 400 | 10005 | 最後のバケットは削除不可 |
@@ -25,7 +25,8 @@ spec.md の API 節を Bun + Hono 5 + bun:sqlite で実装し、AC1〜AC17・AC2
 | 404 | 3001 / 3011 / 4002 / 6001 / 10001 | project / view / task / label / bucket が無い |
 | 404 | 8002 | タスクに付いていないラベルの解除 |
 | 404 | 404 | 未知ルート |
-| 412 | 1011 | ログイン失敗（ユーザー不在も同じ） |
+| 412 | 1011 | ログイン失敗（ユーザー不在・73 文字以上のパスワードも同じ） |
+| 413 | 413 | リクエスト body が 2 MB 超 |
 
 ## API notes for web
 - Status: PUT 作成は 201（projects, tasks, buckets, labels, task labels, labels/bulk）。register/login/更新/削除は 200。削除は `{"message":"Successfully deleted."}`
@@ -35,7 +36,7 @@ spec.md の API 節を Bun + Hono 5 + bun:sqlite で実装し、AC1〜AC17・AC2
 - 日付は `null` か `""` か zero 値で未設定。入力は任意のタイムゾーン可、出力は UTC `Z`
 - view: `view_kind` は "list"/"gantt"/"table"/"kanban"、`bucket_configuration_mode` は "manual"(kanban)/"none"
 - `GET /tasks` は `sort_by`/`order_by`（複数可、`sort_by[]` も可）・`s`・`page`・`per_page`。既定は id 昇順。未設定日付は昇順で末尾
-- `GET /projects` はアーカイブ済みを除外（`?is_archived=true` で含める）
+- `GET /projects` はアーカイブ済みも含めて返す（アーカイブ機能は Out of Scope。is_archived は保存のみ）
 
 ## Done
 - T1〜T6 実装・コミット済み。`bun test server` 46 pass / 0 fail。`make check` グリーン（web の biome warning 3件は web 側）

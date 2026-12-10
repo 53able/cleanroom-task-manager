@@ -144,4 +144,64 @@ describe("T3 projects and views", () => {
     const res = await call("PUT", "/projects", bob, { title: "B", parent_project_id: p.id });
     expect(res.status, `foreign parent expected 403, got ${res.status}`).toBe(403);
   });
+  // [review-fix S2] A huge page number used to overflow OFFSET and surface as 500; it must be a 400 validation error.
+  test("page whose offset exceeds the safe integer range is 400", async () => {
+    const { call, alice } = await twoUsers();
+    for (const page of ["99999999999999999999", "9007199254740991"]) {
+      const res = await call("GET", `/projects?page=${page}&per_page=250`, alice);
+      expect(res.status, `page=${page} expected 400, got ${res.status} ${JSON.stringify(res.body)}`).toBe(400);
+      expect(res.body.code, `page=${page} expected code 2002: ${JSON.stringify(res.body)}`).toBe(2002);
+    }
+    const tasks = await call("GET", "/tasks?page=99999999999999999999", alice);
+    expect(tasks.status, `GET /tasks with huge page expected 400, got ${tasks.status}`).toBe(400);
+    const ok = await call("GET", "/projects?page=1000000", alice);
+    expect(ok.status, `a large but safe page expected 200, got ${ok.status}`).toBe(200);
+    expect(ok.body, "a page past the end is empty").toEqual([]);
+  });
+
+  // [review-fix S4] Archiving is out of scope: is_archived is stored, but GET /projects must not hide archived ones.
+  test("GET /projects includes archived projects", async () => {
+    const { call, alice } = await twoUsers();
+    const p = (await call("PUT", "/projects", alice, { title: "Old", is_archived: true })).body;
+    expect(p.is_archived, "is_archived is stored").toBe(true);
+    const list = await call("GET", "/projects", alice);
+    expect(
+      list.body.map((x: Json) => x.id),
+      `archived project must be listed: ${JSON.stringify(list.body)}`,
+    ).toContain(p.id);
+  });
+
+  // [review-fix S4] Pin existing behavior: a project cannot become its own ancestor (self or via a descendant).
+  test("parent_project_id cycles are rejected with 400", async () => {
+    const { call, alice } = await twoUsers();
+    const a = (await call("PUT", "/projects", alice, { title: "A" })).body;
+    const b = (await call("PUT", "/projects", alice, { title: "B", parent_project_id: a.id })).body;
+    const c = (await call("PUT", "/projects", alice, { title: "C", parent_project_id: b.id })).body;
+    const self = await call("POST", `/projects/${a.id}`, alice, { parent_project_id: a.id });
+    expect(self.status, `self parent expected 400, got ${self.status}`).toBe(400);
+    const cycle = await call("POST", `/projects/${a.id}`, alice, { parent_project_id: c.id });
+    expect(cycle.status, `grandchild as parent expected 400, got ${cycle.status}`).toBe(400);
+    const after = await call("GET", `/projects/${a.id}`, alice);
+    expect(after.body.parent_project_id, "parent unchanged after rejected cycle").toBe(0);
+  });
+
+  // [review-fix S4] Pin existing behavior: deleting a project deletes its descendants and their tasks.
+  test("DELETE removes child projects recursively with their tasks", async () => {
+    const { call, alice } = await twoUsers();
+    const a = (await call("PUT", "/projects", alice, { title: "A" })).body;
+    const b = (await call("PUT", "/projects", alice, { title: "B", parent_project_id: a.id })).body;
+    const c = (await call("PUT", "/projects", alice, { title: "C", parent_project_id: b.id })).body;
+    const other = (await call("PUT", "/projects", alice, { title: "Other" })).body;
+    const t = (await call("PUT", `/projects/${c.id}/tasks`, alice, { title: "deep" })).body;
+    const del = await call("DELETE", `/projects/${a.id}`, alice);
+    expect(del.status, `delete expected 200, got ${del.status}`).toBe(200);
+    for (const [name, id] of Object.entries({ a: a.id, b: b.id, c: c.id })) {
+      const r = await call("GET", `/projects/${id}`, alice);
+      expect(r.status, `project ${name} expected 404 after deleting root, got ${r.status}`).toBe(404);
+    }
+    const task = await call("GET", `/tasks/${t.id}`, alice);
+    expect(task.status, `task in grandchild expected 404, got ${task.status}`).toBe(404);
+    const kept = await call("GET", `/projects/${other.id}`, alice);
+    expect(kept.status, `unrelated project must survive, got ${kept.status}`).toBe(200);
+  });
 });

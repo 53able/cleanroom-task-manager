@@ -1,5 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { requireAuth } from "./auth";
 import { ApiError, ErrorCode } from "./http";
 import { authRoutes } from "./routes/auth";
@@ -34,6 +35,14 @@ export function createApp(db: Database, opts: AppOptions = {}) {
   const secret = opts.jwtSecret ?? crypto.randomUUID() + crypto.randomUUID();
   const api = new Hono<AppEnv>();
   const publicPaths = new Set(["/api/v1/health", "/api/v1/info", "/api/v1/register", "/api/v1/login"]);
+  // Reject oversized bodies before auth and JSON parsing (cheap DoS guard).
+  api.use(
+    "*",
+    bodyLimit({
+      maxSize: 2 * 1024 * 1024,
+      onError: (c) => c.json({ code: ErrorCode.bodyTooLarge, message: "Request body is too large." }, 413),
+    }),
+  );
   api.use("*", requireAuth(db, secret, publicPaths));
   api.get("/health", (c) => {
     db.query("SELECT 1").get();

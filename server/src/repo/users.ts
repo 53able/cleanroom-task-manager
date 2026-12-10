@@ -44,12 +44,23 @@ export async function createUser(
   }
 }
 
+// argon2id hash of a throwaway password; verified against when the user does not exist so that unknown and
+// existing usernames take the same time.
+const DUMMY_HASH =
+  "$argon2id$v=19$m=65536,t=2,p=1$aWpCfrzwLGpF8+1bj/KYOpxZzW09fs1suogXStHfBOc$O/7EQUT/OEDXldliEE8GnErvylhV+jN2+iOtT0LzNzk";
+/** Registration caps passwords at 72 chars, so longer ones can never match and are rejected without hashing. */
+export const MAX_PASSWORD_LENGTH = 72;
+
 /** Returns the user when username (or email) and password match, else null. */
 export async function verifyCredentials(db: Database, login: string, password: string): Promise<PublicUser | null> {
+  if (password.length > MAX_PASSWORD_LENGTH) return null;
   const row = db
     .query<UserRow, [string, string]>("SELECT * FROM users WHERE username = ? OR email = ? LIMIT 1")
     .get(login, login);
-  if (!row) return null;
+  if (!row) {
+    await Bun.password.verify(password, DUMMY_HASH);
+    return null;
+  }
   if (!(await Bun.password.verify(password, row.password))) return null;
   const { password: _omit, ...pub } = row;
   return pub;

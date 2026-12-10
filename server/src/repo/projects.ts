@@ -76,20 +76,20 @@ export function projectJson(db: Database, row: ProjectRow) {
   return { ...rest, is_archived: row.is_archived === 1, owner: getUser(db, owner_id), views: listViews(db, row.id) };
 }
 
+/** Own projects, archived included (archiving is out of scope; is_archived is only stored). */
 export function listProjects(
   db: Database,
   userId: number,
-  opts: { s: string; archived: boolean; page: Page },
+  opts: { s: string; page: Page },
 ): { items: ProjectRow[]; total: number } {
-  const where = "owner_id = ? AND title LIKE ? ESCAPE '\\' AND (? OR is_archived = 0)";
+  const where = "owner_id = ? AND title LIKE ? ESCAPE '\\'";
   const like = `%${opts.s.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
-  const params: [number, string, number] = [userId, like, opts.archived ? 1 : 0];
+  const params: [number, string] = [userId, like];
   const total =
-    db
-      .query<{ n: number }, [number, string, number]>(`SELECT COUNT(*) AS n FROM projects WHERE ${where}`)
-      .get(...params)?.n ?? 0;
+    db.query<{ n: number }, [number, string]>(`SELECT COUNT(*) AS n FROM projects WHERE ${where}`).get(...params)?.n ??
+    0;
   const items = db
-    .query<ProjectRow, [number, string, number, number, number]>(
+    .query<ProjectRow, [number, string, number, number]>(
       `SELECT * FROM projects WHERE ${where} ORDER BY position, id LIMIT ? OFFSET ?`,
     )
     .all(...params, opts.page.limit, opts.page.offset);

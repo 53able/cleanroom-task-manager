@@ -127,7 +127,7 @@ function nextIndex(db: Database, projectId: number): number {
 
 /**
  * Keeps bucket and done in sync for the project's kanban view (AC15):
- * a changed bucket drives done (into done bucket → done, out of it → undone);
+ * a changed bucket alone drives done (in the done bucket ⇔ done; a conflicting `done` in the request is ignored);
  * otherwise a changed done drives the bucket (done → done bucket, undone while in done bucket → default bucket).
  */
 function syncBucketDone(
@@ -142,9 +142,8 @@ function syncBucketDone(
   if (req.bucket_id !== undefined && req.bucket_id !== 0 && req.bucket_id !== prev.bucket_id) {
     const ok = db.query("SELECT 1 FROM buckets WHERE id = ? AND project_view_id = ?").get(req.bucket_id, view.id);
     if (!ok) throw badRequest("bucket_id does not belong to this project's kanban view.");
-    let done = req.done ?? prev.done;
-    if (doneBucket && req.bucket_id === doneBucket) done = true;
-    else if (doneBucket && prev.bucket_id === doneBucket) done = false;
+    // With a done bucket, the target bucket alone decides done (a conflicting req.done is ignored).
+    const done = doneBucket ? req.bucket_id === doneBucket : (req.done ?? prev.done);
     return { bucket_id: req.bucket_id, done };
   }
   if (req.done !== undefined && req.done !== prev.done) {

@@ -4,6 +4,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 // Error codes are our own (the public docs do not list them). Keep this table in sync with HANDOFF-server.md.
 export const ErrorCode = {
   invalidData: 2002,
+  bodyTooLarge: 413,
   unauthorized: 11,
   forbidden: 3,
   routeNotFound: 404,
@@ -58,7 +59,10 @@ export function parsePage(c: Context): Page {
   const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
   const raw = Number.parseInt(c.req.query("per_page") ?? "50", 10) || 50;
   const perPage = Math.min(250, Math.max(1, raw));
-  return { page, perPage, limit: perPage, offset: (page - 1) * perPage };
+  const offset = (page - 1) * perPage;
+  // SQLite OFFSET is a 64-bit int; reject anything outside JS safe integers instead of failing with 500.
+  if (!Number.isSafeInteger(offset)) throw badRequest("page is too large.");
+  return { page, perPage, limit: perPage, offset };
 }
 
 export function setPageHeaders(c: Context, page: Page, total: number, count: number): void {

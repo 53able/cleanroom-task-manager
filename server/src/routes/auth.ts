@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import { issueToken } from "../auth";
 import { ApiError, badRequest, ErrorCode, readBody } from "../http";
-import { createUser, getUser, verifyCredentials } from "../repo/users";
+import { createUser, getUser, MAX_PASSWORD_LENGTH, verifyCredentials } from "../repo/users";
 
 const USERNAME_RE = /^[A-Za-z0-9_.-]{3,250}$/;
 
@@ -17,7 +17,7 @@ export function authRoutes(db: Database, secret: string) {
       throw badRequest("username must be 3-250 characters of letters, digits, '_', '-' or '.'.");
     if (typeof email !== "string" || !email.includes("@") || email.length > 250)
       throw badRequest("email must contain '@' and be at most 250 characters.");
-    if (typeof password !== "string" || password.length < 8 || password.length > 72)
+    if (typeof password !== "string" || password.length < 8 || password.length > MAX_PASSWORD_LENGTH)
       throw badRequest("password must be 8-72 characters.");
     return c.json(await createUser(db, { username, email, password }), 200);
   });

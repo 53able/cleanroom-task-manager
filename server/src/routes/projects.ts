@@ -46,7 +46,6 @@ export function projectRoutes(db: Database) {
     const page = parsePage(c);
     const { items, total } = listProjects(db, c.var.userId, {
       s: c.req.query("s") ?? "",
-      archived: c.req.query("is_archived") === "true",
       page,
     });
     setPageHeaders(c, page, total, items.length);

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { setup } from "./testkit";
 
 const alice = { username: "alice", email: "alice@example.com", password: "correct-horse" };
@@ -85,5 +85,44 @@ describe("T2 auth", () => {
     const other = createApp(a.db, { jwtSecret: "different", log: () => {} });
     const res = await call(other, "GET", "/user", login.body.token);
     expect(res.status, `foreign-secret token expected 401, got ${res.status}`).toBe(401);
+  });
+  // [review-fix S3] Unknown usernames must cost one argon2 verify (against a dummy hash) like a wrong password does,
+  // so response time does not reveal which usernames exist.
+  test("login of an unknown user still runs one password verify", async () => {
+    const { call } = setup();
+    const verify = spyOn(Bun.password, "verify");
+    try {
+      const res = await call("POST", "/login", undefined, { username: "nobody", password: "whatever1" });
+      expect(res.status, `unknown user expected 412, got ${res.status}`).toBe(412);
+      expect(verify, "Bun.password.verify must run for an unknown user").toHaveBeenCalledTimes(1);
+    } finally {
+      verify.mockRestore();
+    }
+  });
+
+  // [review-fix S3] Passwords longer than 72 chars can never be valid (registration caps at 72); reject them as
+  // wrong credentials without hashing so huge inputs cannot burn CPU.
+  test("login password over 72 chars is 412 without hashing", async () => {
+    const { call } = setup();
+    await call("POST", "/register", undefined, alice);
+    const verify = spyOn(Bun.password, "verify");
+    try {
+      const res = await call("POST", "/login", undefined, { username: "alice", password: "x".repeat(73) });
+      expect(res.status, `73-char password expected 412, got ${res.status}`).toBe(412);
+      expect(res.body.code, `expected wrong-credentials code 1011: ${JSON.stringify(res.body)}`).toBe(1011);
+      expect(verify, "no hashing for over-long passwords").not.toHaveBeenCalled();
+    } finally {
+      verify.mockRestore();
+    }
+  });
+
+  // [review-fix S3] Request bodies over 2 MB are rejected before parsing with 413 and the usual {code,message} shape.
+  test("body over 2 MB is 413 with code and message", async () => {
+    const { call } = setup();
+    const big = JSON.stringify({ username: "alice", password: "p".repeat(2 * 1024 * 1024 + 1) });
+    const res = await call("POST", "/login", undefined, big);
+    expect(res.status, `oversized body expected 413, got ${res.status}`).toBe(413);
+    expect(typeof res.body.code, `413 body must carry numeric code: ${JSON.stringify(res.body)}`).toBe("number");
+    expect(typeof res.body.message, "413 body must carry message").toBe("string");
   });
 });

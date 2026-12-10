@@ -91,16 +91,25 @@ export function updateBucket(db: Database, bucket: BucketRow, input: BucketInput
 
 /**
  * Deletes a bucket, moving its tasks to the default bucket. Deleting the default promotes the leftmost
- * remaining bucket; deleting the done bucket clears done_bucket_id. The last bucket cannot be deleted.
+ * remaining non-done bucket; deleting the done bucket clears done_bucket_id. If only the done bucket remains it
+ * becomes the default and done_bucket_id is cleared, so the default is never the done bucket (AC15 invariant).
+ * The last bucket cannot be deleted.
  */
 export function deleteBucket(db: Database, view: ViewRow, bucket: BucketRow): void {
   db.transaction(() => {
     const remaining = listBuckets(db, view.id).filter((b) => b.id !== bucket.id);
     const first = remaining[0];
     if (!first) throw badRequest("You cannot delete the last bucket of a view.", ErrorCode.lastBucket);
-    const defaultId =
-      view.default_bucket_id === bucket.id || !view.default_bucket_id ? first.id : view.default_bucket_id;
-    const doneId = view.done_bucket_id === bucket.id ? 0 : view.done_bucket_id;
+    let doneId = view.done_bucket_id === bucket.id ? 0 : view.done_bucket_id;
+    let defaultId = view.default_bucket_id;
+    if (defaultId === bucket.id || !defaultId || defaultId === doneId) {
+      const nonDone = remaining.find((b) => b.id !== doneId);
+      if (nonDone) defaultId = nonDone.id;
+      else {
+        defaultId = first.id;
+        doneId = 0;
+      }
+    }
     const ts = now();
     db.run("UPDATE project_views SET default_bucket_id = ?, done_bucket_id = ?, updated = ? WHERE id = ?", [
       defaultId,
@@ -108,16 +117,16 @@ export function deleteBucket(db: Database, view: ViewRow, bucket: BucketRow): vo
       ts,
       view.id,
     ]);
-    // Tasks leaving the done bucket become undone; tasks landing in the done bucket become done.
-    const done = defaultId === doneId && doneId !== 0 ? 1 : view.done_bucket_id === bucket.id ? 0 : null;
-    if (done === null)
-      db.run("UPDATE tasks SET bucket_id = ?, updated = ? WHERE bucket_id = ?", [defaultId, ts, bucket.id]);
-    else
-      db.run(
-        `UPDATE tasks SET bucket_id = ?, done = ?, done_at = CASE WHEN ? = 1 AND done = 0 THEN ? WHEN ? = 0 THEN ? ELSE done_at END,
-         updated = ? WHERE bucket_id = ?`,
-        [defaultId, done, done, ts, done, ZERO_DATE, ts, bucket.id],
-      );
+    // The default is never the done bucket here, so moved tasks are undone. Tasks of a non-done bucket already are;
+    // tasks leaving the deleted done bucket become undone.
+    if (view.done_bucket_id === bucket.id)
+      db.run("UPDATE tasks SET bucket_id = ?, done = 0, done_at = ?, updated = ? WHERE bucket_id = ?", [
+        defaultId,
+        ZERO_DATE,
+        ts,
+        bucket.id,
+      ]);
+    else db.run("UPDATE tasks SET bucket_id = ?, updated = ? WHERE bucket_id = ?", [defaultId, ts, bucket.id]);
     db.run("DELETE FROM buckets WHERE id = ?", [bucket.id]);
   }).immediate();
 }

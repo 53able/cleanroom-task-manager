@@ -178,4 +178,64 @@ describe("T5 buckets and done sync", () => {
     });
     expect(steal.status, `moving a foreign task expected 403, got ${steal.status}`).toBe(403);
   });
+  // [review-fix S1a] AC15 invariant: deleting the default bucket must never promote the done bucket to default,
+  // otherwise tasks would land in the done bucket with done=false. Pick the leftmost non-done bucket instead.
+  test("DELETE default bucket skips the done bucket when choosing the new default", async () => {
+    const { call, alice, base, byTitle, task, getTask, view } = await world();
+    const todo = await byTitle("To-Do");
+    const doing = await byTitle("Doing");
+    const done = await byTitle("Done");
+    // Put Done leftmost so a naive "leftmost remaining" rule would choose it.
+    await call("POST", `${base}/${done.id}`, alice, { position: 0 });
+    const t = await task("t");
+    const del = await call("DELETE", `${base}/${todo.id}`, alice);
+    expect(del.status, `delete default expected 200, got ${del.status} ${JSON.stringify(del.body)}`).toBe(200);
+    const v = await view();
+    expect(v.default_bucket_id, `new default must be Doing (non-done), got ${v.default_bucket_id}`).toBe(doing.id);
+    expect(v.done_bucket_id, "done bucket unchanged").toBe(done.id);
+    const after = await getTask(t.id);
+    expect(after.bucket_id, "task moved to Doing").toBe(doing.id);
+    expect(after.done, "task outside the done bucket stays undone").toBe(false);
+  });
+
+  // [review-fix S1a] When only the done bucket remains it must become the default; done_bucket_id is cleared so
+  // "in done bucket ⇔ done" no longer applies and moved tasks keep done=false consistently.
+  test("DELETE leaving only the done bucket clears done_bucket_id", async () => {
+    const { call, alice, base, byTitle, task, getTask, view } = await world();
+    const todo = await byTitle("To-Do");
+    const doing = await byTitle("Doing");
+    const done = await byTitle("Done");
+    await call("DELETE", `${base}/${doing.id}`, alice);
+    const t = await task("t");
+    const del = await call("DELETE", `${base}/${todo.id}`, alice);
+    expect(del.status, `delete expected 200, got ${del.status} ${JSON.stringify(del.body)}`).toBe(200);
+    const v = await view();
+    expect(v.default_bucket_id, "the remaining bucket becomes default").toBe(done.id);
+    expect(
+      v.done_bucket_id,
+      `done_bucket_id must be cleared when it would equal default, got ${v.done_bucket_id}`,
+    ).toBe(0);
+    const after = await getTask(t.id);
+    expect(after.bucket_id, "task moved to the remaining bucket").toBe(done.id);
+    expect(after.done, "no done bucket any more, task keeps done=false").toBe(false);
+  });
+
+  // [review-fix S1b] When the bucket changes, only the target bucket decides done; a conflicting `done` in the same
+  // request must not leave a task done outside the done bucket (or undone inside it).
+  test("bucket change ignores conflicting done flag", async () => {
+    const { call, alice, byTitle, task } = await world();
+    const doing = await byTitle("Doing");
+    const done = await byTitle("Done");
+    const t = await task("t");
+    const r1 = await call("POST", `/tasks/${t.id}`, alice, { bucket_id: doing.id, done: true });
+    expect(r1.status, `update expected 200, got ${r1.status}`).toBe(200);
+    expect(r1.body.bucket_id, "moved to Doing").toBe(doing.id);
+    expect(r1.body.done, "done=true must be ignored when moving into a non-done bucket").toBe(false);
+    const r2 = await call("POST", `/tasks/${t.id}`, alice, { bucket_id: done.id, done: false });
+    expect(r2.body.bucket_id, "moved to Done").toBe(done.id);
+    expect(r2.body.done, "done=false must be ignored when moving into the done bucket").toBe(true);
+    const created = await task("c", { bucket_id: doing.id, done: true });
+    expect(created.bucket_id, "created in Doing").toBe(doing.id);
+    expect(created.done, "created outside the done bucket must not be done").toBe(false);
+  });
 });
