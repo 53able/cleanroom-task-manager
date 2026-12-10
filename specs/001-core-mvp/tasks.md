@@ -2,7 +2,7 @@
 Execution mode: 2 並列ストリーム（server / web）。各ストリーム内は依存順に1セッションで一括実装。ファイル所有権は `server/**` と `web/**` で分離。
 
 ## T1: 基盤（app・DB・マイグレーション・ログ・info/health）
-- [ ] Status
+- [x] Status
 - Done when: `bun test server/src/app.test.ts` が /info・/health・JSON ログ・マイグレーション再適用（AC24, AC25）を検証してグリーン
 - Depends on: none
 - Files: `server/src/{main,app,db,http}.ts`, `server/src/app.test.ts`

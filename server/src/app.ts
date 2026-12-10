@@ -1,0 +1,59 @@
+import type { Database } from "bun:sqlite";
+import { Hono } from "hono";
+import { ApiError, ErrorCode } from "./http";
+
+export type AppEnv = { Variables: { userId: number } };
+export type AppOptions = { jwtSecret?: string; log?: (line: string) => void };
+
+export const VERSION = "0.1.0-cleanroom";
+
+export function createApp(db: Database, opts: AppOptions = {}) {
+  const log = opts.log ?? ((line: string) => console.log(line));
+  const app = new Hono<AppEnv>();
+
+  app.use("*", async (c, next) => {
+    const start = performance.now();
+    await next();
+    const ms = Math.round((performance.now() - start) * 100) / 100;
+    log(JSON.stringify({ method: c.req.method, path: c.req.path, status: c.res.status, ms }));
+  });
+
+  app.onError((err, c) => {
+    if (err instanceof ApiError) return c.json({ code: err.code, message: err.message }, err.status);
+    console.error(err);
+    return c.json({ code: ErrorCode.internal, message: "Internal server error." }, 500);
+  });
+  app.notFound((c) => c.json({ code: ErrorCode.routeNotFound, message: "Not found." }, 404));
+
+  const api = new Hono<AppEnv>();
+  api.get("/health", (c) => {
+    db.query("SELECT 1").get();
+    return c.json({ status: "ok" });
+  });
+  api.get("/info", (c) =>
+    c.json({
+      version: VERSION,
+      frontend_url: "",
+      motd: "",
+      link_sharing_enabled: false,
+      max_file_size: "0MB",
+      registration_enabled: true,
+      available_migrators: [],
+      task_attachments_enabled: false,
+      enabled_background_providers: [],
+      totp_enabled: false,
+      legal: { imprint_url: "", privacy_policy_url: "" },
+      caldav_enabled: false,
+      auth: { local: { enabled: true }, ldap: { enabled: false }, openid_connect: { enabled: false, providers: [] } },
+      email_reminders_enabled: false,
+      user_deletion_enabled: false,
+      task_comments_enabled: false,
+      demo_mode_enabled: false,
+      webhooks_enabled: false,
+      public_teams_enabled: false,
+    }),
+  );
+
+  app.route("/api/v1", api);
+  return app;
+}
