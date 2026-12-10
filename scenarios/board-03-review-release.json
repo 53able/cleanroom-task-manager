@@ -1,0 +1,37 @@
+{
+  "name": "board-03-review-release",
+  "source": {
+    "type": "browser",
+    "url": "http://localhost:4100/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  "steps": [
+    {
+      "action": "mark",
+      "caption": "書いた本人ではなく、記憶を持たない別セッションがレビューする",
+      "waitMs": 2500
+    }
+  ],
+  "edit": {
+    "zoom": {
+      "enabled": false
+    },
+    "idleSpeedupMs": 2500,
+    "idleSpeed": 8,
+    "captionFontSize": 30,
+    "titles": [
+      {
+        "text": "3. レビューと振り返り",
+        "startMs": 0,
+        "endMs": 2500
+      }
+    ]
+  },
+  "output": {
+    "path": "out/board-03-review-release.mp4",
+    "quality": "good"
+  }
+}

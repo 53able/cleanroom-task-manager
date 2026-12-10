@@ -1,10 +1,37 @@
 {
   "name": "board-02-implement",
-  "source": { "type": "browser", "url": "http://localhost:4100/", "viewport": [1440, 900] },
+  "source": {
+    "type": "browser",
+    "url": "http://localhost:4100/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
   "steps": [
-    { "action": "mark", "caption": "承認済みの tasks.md を2つのエージェントで並列に実装する", "waitMs": 2500 }
+    {
+      "action": "mark",
+      "caption": "承認済みの tasks.md を2つのエージェントで並列に実装する",
+      "waitMs": 2500
+    }
   ],
-  "edit": { "zoom": { "enabled": false }, "idleSpeedupMs": 2500, "idleSpeed": 8, "captionFontSize": 30,
-    "titles": [{ "text": "Vikunja クリーンルーム実装 — 2. 並列実装（task-executor-handoff）", "startMs": 0, "endMs": 2500 }] },
-  "output": { "path": "out/board-02-implement.mp4", "quality": "good" }
+  "edit": {
+    "zoom": {
+      "enabled": false
+    },
+    "idleSpeedupMs": 2500,
+    "idleSpeed": 8,
+    "captionFontSize": 30,
+    "titles": [
+      {
+        "text": "2. 並列実装",
+        "startMs": 0,
+        "endMs": 2500
+      }
+    ]
+  },
+  "output": {
+    "path": "out/board-02-implement.mp4",
+    "quality": "good"
+  }
 }

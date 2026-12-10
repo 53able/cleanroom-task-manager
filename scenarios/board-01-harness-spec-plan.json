@@ -1,10 +1,37 @@
 {
   "name": "board-01-harness-spec-plan",
-  "source": { "type": "browser", "url": "http://localhost:4100/", "viewport": [1440, 900] },
+  "source": {
+    "type": "browser",
+    "url": "http://localhost:4100/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
   "steps": [
-    { "action": "mark", "caption": "harness を先に整え、エージェントの迷いを減らす", "waitMs": 2500 }
+    {
+      "action": "mark",
+      "caption": "harness を先に整え、エージェントの迷いを減らす",
+      "waitMs": 2500
+    }
   ],
-  "edit": { "zoom": { "enabled": false }, "idleSpeedupMs": 2500, "idleSpeed": 8, "captionFontSize": 30,
-    "titles": [{ "text": "Vikunja クリーンルーム実装 — 1. harness → spec → plan", "startMs": 0, "endMs": 2500 }] },
-  "output": { "path": "out/board-01-harness-spec-plan.mp4", "quality": "good" }
+  "edit": {
+    "zoom": {
+      "enabled": false
+    },
+    "idleSpeedupMs": 2500,
+    "idleSpeed": 8,
+    "captionFontSize": 30,
+    "titles": [
+      {
+        "text": "1. 準備と仕様",
+        "startMs": 0,
+        "endMs": 2500
+      }
+    ]
+  },
+  "output": {
+    "path": "out/board-01-harness-spec-plan.mp4",
+    "quality": "good"
+  }
 }
