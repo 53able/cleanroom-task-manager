@@ -16,7 +16,7 @@ Execution mode: 2 並列ストリーム（server / web）。各ストリーム�
 - Verify: `bun test server/src/auth.test.ts`
 
 ## T3: プロジェクトと view
-- [ ] Status
+- [x] Status
 - Done when: `bun test server/src/projects.test.ts` が AC5〜AC7 とプロジェクトの AC8 を検証してグリーン
 - Depends on: T2
 - Files: `server/src/repo/projects.ts`, `server/src/routes/projects.ts`, `server/src/projects.test.ts`

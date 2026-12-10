@@ -13,6 +13,45 @@ export const MIGRATIONS: string[] = [
     created TEXT NOT NULL,
     updated TEXT NOT NULL
   )`,
+  // v2 (T3): projects, views, kanban buckets. Children cascade on project delete.
+  `CREATE TABLE projects (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    identifier TEXT NOT NULL DEFAULT '',
+    hex_color TEXT NOT NULL DEFAULT '',
+    is_archived INTEGER NOT NULL DEFAULT 0,
+    parent_project_id INTEGER NOT NULL DEFAULT 0,
+    position REAL NOT NULL DEFAULT 0,
+    owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created TEXT NOT NULL,
+    updated TEXT NOT NULL
+  )`,
+  "CREATE INDEX projects_owner ON projects(owner_id)",
+  `CREATE TABLE project_views (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    view_kind TEXT NOT NULL,
+    position REAL NOT NULL DEFAULT 0,
+    bucket_configuration_mode TEXT NOT NULL DEFAULT 'none',
+    default_bucket_id INTEGER NOT NULL DEFAULT 0,
+    done_bucket_id INTEGER NOT NULL DEFAULT 0,
+    created TEXT NOT NULL,
+    updated TEXT NOT NULL
+  )`,
+  "CREATE INDEX project_views_project ON project_views(project_id)",
+  `CREATE TABLE buckets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_view_id INTEGER NOT NULL REFERENCES project_views(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    position REAL NOT NULL DEFAULT 0,
+    "limit" INTEGER NOT NULL DEFAULT 0,
+    created_by INTEGER NOT NULL REFERENCES users(id),
+    created TEXT NOT NULL,
+    updated TEXT NOT NULL
+  )`,
+  "CREATE INDEX buckets_view ON buckets(project_view_id)",
 ];
 
 export function schemaVersion(db: Database): number {

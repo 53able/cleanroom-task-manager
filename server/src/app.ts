@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { requireAuth } from "./auth";
 import { ApiError, ErrorCode } from "./http";
 import { authRoutes } from "./routes/auth";
+import { projectRoutes } from "./routes/projects";
 
 export type AppEnv = { Variables: { userId: number } };
 export type AppOptions = { jwtSecret?: string; log?: (line: string) => void };
@@ -60,6 +61,7 @@ export function createApp(db: Database, opts: AppOptions = {}) {
   );
 
   api.route("/", authRoutes(db, secret));
+  api.route("/", projectRoutes(db));
 
   app.route("/api/v1", api);
   return app;
