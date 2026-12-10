@@ -51,7 +51,7 @@ Execution mode: 2 並列ストリーム（server / web）。各ストリーム�
 - Verify: `bun test web/src/api.test.ts && make build`
 
 ## T8: リスト表示（プロジェクト一覧・作成・タスク追加・完了）
-- [ ] Status
+- [x] Status
 - Done when: `make build` が通り、T11 のデモ録画でプロジェクト作成とタスク追加・完了が映る（AC19）
 - Depends on: T7
 - Files: `web/src/pages/{Projects,ProjectList}.tsx`, `web/src/components/{TaskRow,Sidebar}.tsx`

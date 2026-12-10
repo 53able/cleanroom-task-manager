@@ -1,3 +1,85 @@
+import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { api, errorMessage, getListView, type Project, type Task } from "../api";
+import { ProjectHeader } from "../components/ProjectHeader";
+import { TaskRow } from "../components/TaskRow";
+
 export function ProjectList({ projectId }: { projectId: number }) {
-  return <p className="empty">準備中</p>;
+  const [project, setProject] = useState<Project | null>(null);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [title, setTitle] = useState("");
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const [p, view] = await Promise.all([api.get<Project>(`/projects/${projectId}`), getListView(projectId)]);
+      setProject(p);
+      setTasks((await api.get<Task[]>(`/projects/${projectId}/views/${view.id}/tasks`)) ?? []);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, [projectId]);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    if (!title.trim()) return;
+    setError("");
+    try {
+      const t = await api.put<Task>(`/projects/${projectId}/tasks`, { title: title.trim() });
+      setTasks((prev) => [...prev, t]);
+      setTitle("");
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
+  async function toggle(t: Task) {
+    setError("");
+    try {
+      const updated = await api.post<Task>(`/tasks/${t.id}`, {
+        title: t.title,
+        description: t.description,
+        due_date: t.due_date,
+        priority: t.priority,
+        done: !t.done,
+      });
+      setTasks((prev) => prev.map((x) => (x.id === t.id ? { ...x, ...updated } : x)));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
+  return (
+    <section>
+      <ProjectHeader projectId={projectId} title={project?.title ?? ""} tab="list" />
+      <form className="inline-form" onSubmit={add}>
+        <input
+          id="new-task-title"
+          aria-label="新しいタスク"
+          placeholder="新しいタスクを入力して Enter"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <button type="submit" className="primary">
+          追加
+        </button>
+      </form>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {tasks.length === 0 ? (
+        <p className="empty">タスクがありません</p>
+      ) : (
+        <ul className="task-list">
+          {tasks.map((t) => (
+            <TaskRow key={t.id} task={t} onToggle={toggle} onOpen={() => {}} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
