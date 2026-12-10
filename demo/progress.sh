@@ -10,7 +10,7 @@ args=(--event "$text")
 bun demo/board/update.ts "${args[@]}"
 if [[ -f demo/.current-session ]]; then
   proj="$(cat demo/.current-session)"
-  cap="$(printf '%s' "$text" | cut -c1-60)"
+  cap="$(TEXT="$text" bun -e 'const t=process.env.TEXT??"";process.stdout.write([...t].slice(0,40).join(""))')"
   bun ~/.agents/skills/headless-demo-recorder/scripts/cli.ts session act "$proj" \
     "$(jq -nc --arg c "$cap" '{action:"mark",caption:$c,waitMs:3000}')" >/dev/null 2>&1 || echo "mark failed" >&2
 fi

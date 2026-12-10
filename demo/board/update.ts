@@ -81,7 +81,7 @@ function loc(sub: string) {
       if (n === "node_modules" || n === "dist" || n.startsWith(".")) continue;
       const q = join(p, n);
       if (statSync(q).isDirectory()) walk(q);
-      else if (/\.(ts|tsx|css|html|sql)$/.test(n)) {
+      else if (/\.(ts|tsx|css|html|sql|md)$/.test(n)) {
         files++;
         lines += readFileSync(q, "utf8").split("\n").length;
       }
