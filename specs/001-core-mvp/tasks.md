@@ -58,7 +58,7 @@ Execution mode: 2 並列ストリーム（server / web）。各ストリーム�
 - Verify: `make build`
 
 ## T9: タスク詳細編集とラベル
-- [ ] Status
+- [x] Status
 - Done when: `make build` が通り、T11 のデモ録画で説明・期限・優先度・ラベルの保存後に一覧へ反映が映る（AC20, AC22）
 - Depends on: T8
 - Files: `web/src/components/{TaskDetail,LabelPicker}.tsx`, `web/src/pages/Labels.tsx`

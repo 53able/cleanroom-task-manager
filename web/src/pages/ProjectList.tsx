@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { api, errorMessage, getListView, type Project, type Task } from "../api";
 import { ProjectHeader } from "../components/ProjectHeader";
+import { TaskDetail } from "../components/TaskDetail";
 import { TaskRow } from "../components/TaskRow";
 
 export function ProjectList({ projectId }: { projectId: number }) {
@@ -8,6 +9,7 @@ export function ProjectList({ projectId }: { projectId: number }) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [title, setTitle] = useState("");
   const [error, setError] = useState("");
+  const [openId, setOpenId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -76,9 +78,20 @@ export function ProjectList({ projectId }: { projectId: number }) {
       ) : (
         <ul className="task-list">
           {tasks.map((t) => (
-            <TaskRow key={t.id} task={t} onToggle={toggle} onOpen={() => {}} />
+            <TaskRow key={t.id} task={t} onToggle={toggle} onOpen={(x) => setOpenId(x.id)} />
           ))}
         </ul>
+      )}
+      {openId !== null && (
+        <TaskDetail
+          taskId={openId}
+          projectId={projectId}
+          onClose={() => {
+            setOpenId(null);
+            load();
+          }}
+          onSaved={load}
+        />
       )}
     </section>
   );

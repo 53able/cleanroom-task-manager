@@ -2,7 +2,7 @@ import { isEmptyDate, PRIORITIES, type Task } from "../api";
 
 export function formatDue(s: string): string {
   const d = new Date(s);
-  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+  return `${d.getUTCFullYear()}/${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
 }
 
 export function TaskRow({
