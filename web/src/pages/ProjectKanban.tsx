@@ -70,7 +70,6 @@ export function ProjectKanban({ projectId }: { projectId: number }) {
             setOpenId(null);
             load();
           }}
-          onSaved={load}
         />
       )}
     </section>

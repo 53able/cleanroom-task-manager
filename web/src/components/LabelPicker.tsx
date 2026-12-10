@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { api, errorMessage, type Label } from "../api";
+import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
+import { api, errorMessage, getAll, type Label } from "../api";
 
 export function LabelPicker({
   taskId,
@@ -9,7 +9,7 @@ export function LabelPicker({
 }: {
   taskId: number;
   labels: Label[];
-  onChange: (labels: Label[]) => void;
+  onChange: Dispatch<SetStateAction<Label[]>>;
   onError: (message: string) => void;
 }) {
   const [all, setAll] = useState<Label[]>([]);
@@ -17,9 +17,8 @@ export function LabelPicker({
   const [newTitle, setNewTitle] = useState("");
 
   useEffect(() => {
-    api
-      .get<Label[]>("/labels")
-      .then((r) => setAll(r ?? []))
+    getAll<Label>("/labels")
+      .then(setAll)
       .catch((e) => onError(errorMessage(e)));
   }, [onError]);
 
@@ -27,7 +26,8 @@ export function LabelPicker({
 
   async function attach(label: Label) {
     await api.put(`/tasks/${taskId}/labels`, { label_id: label.id });
-    onChange([...labels, label]);
+    // Functional update: consecutive attaches must not overwrite each other with a stale `labels` (N1).
+    onChange((prev) => (prev.some((x) => x.id === label.id) ? prev : [...prev, label]));
   }
 
   async function addSelected() {
@@ -57,7 +57,7 @@ export function LabelPicker({
   async function remove(label: Label) {
     try {
       await api.delete(`/tasks/${taskId}/labels/${label.id}`);
-      onChange(labels.filter((x) => x.id !== label.id));
+      onChange((prev) => prev.filter((x) => x.id !== label.id));
     } catch (e) {
       onError(errorMessage(e));
     }

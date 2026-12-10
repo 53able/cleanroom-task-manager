@@ -1,33 +1,28 @@
-import { useCallback, useEffect, useState } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   api,
   type Bucket,
-  EMPTY_DATE,
   errorMessage,
   getKanbanView,
-  isEmptyDate,
+  holdAuthRedirect,
   type Label,
   PRIORITIES,
   type Task,
   type View,
 } from "../api";
+import { fromDateInput, toDateInput } from "../dates";
 import { LabelPicker } from "./LabelPicker";
 
-export function TaskDetail({
-  taskId,
-  projectId,
-  onClose,
-  onSaved,
-}: {
-  taskId: number;
-  projectId: number;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
+const FOCUSABLE = "button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])";
+
+/** Task editor dialog. The parent reloads its list in onClose (once), whether or not anything was saved. */
+export function TaskDetail({ taskId, projectId, onClose }: { taskId: number; projectId: number; onClose: () => void }) {
   const [task, setTask] = useState<Task | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [due, setDue] = useState("");
+  // The date input value as loaded; due_date is only sent when the input differs, so a time set elsewhere survives.
+  const [initialDue, setInitialDue] = useState("");
   const [priority, setPriority] = useState(0);
   const [bucketId, setBucketId] = useState(0);
   const [labels, setLabels] = useState<Label[]>([]);
@@ -35,6 +30,18 @@ export function TaskDetail({
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const dialogRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+
+  // A 401 inside the dialog must not unmount it with the user's input; the login redirect waits until close (W2).
+  useEffect(() => holdAuthRedirect(), []);
+
+  // Focus the title on open and give focus back to the opener on close (W3).
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    titleRef.current?.focus();
+    return () => opener?.focus();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,7 +52,8 @@ export function TaskDetail({
         setTask(t);
         setTitle(t.title);
         setDescription(t.description ?? "");
-        setDue(isEmptyDate(t.due_date) ? "" : t.due_date.slice(0, 10));
+        setDue(toDateInput(t.due_date));
+        setInitialDue(toDateInput(t.due_date));
         setPriority(t.priority);
         setBucketId(t.bucket_id);
         setLabels(t.labels ?? []);
@@ -65,11 +73,27 @@ export function TaskDetail({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !saving) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, saving]);
+
+  // Keep Tab / Shift+Tab inside the dialog.
+  function trapTab(e: ReactKeyboardEvent<HTMLElement>) {
+    if (e.key !== "Tab" || !dialogRef.current) return;
+    const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!first || !last) return;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
 
   const showError = useCallback((m: string) => setError(m), []);
 
@@ -81,7 +105,7 @@ export function TaskDetail({
       await api.post(`/tasks/${task.id}`, {
         title,
         description,
-        due_date: due ? `${due}T00:00:00Z` : EMPTY_DATE,
+        ...(due !== initialDue ? { due_date: fromDateInput(due) } : {}),
         priority,
         done: task.done,
       });
@@ -92,7 +116,6 @@ export function TaskDetail({
           project_view_id: view.id,
         });
       }
-      onSaved();
       onClose();
     } catch (e) {
       // 入力内容は state に残したまま、エラーだけ表示する (AC22)
@@ -104,10 +127,17 @@ export function TaskDetail({
 
   return (
     <div className="overlay">
-      <section className="detail" role="dialog" aria-modal="true" aria-label="タスク詳細">
+      <section
+        ref={dialogRef}
+        className="detail"
+        role="dialog"
+        aria-modal="true"
+        aria-label="タスク詳細"
+        onKeyDown={trapTab}
+      >
         <h1>{task?.identifier ?? ""} タスク詳細</h1>
         <label htmlFor="task-title">タイトル</label>
-        <input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input id="task-title" ref={titleRef} value={title} onChange={(e) => setTitle(e.target.value)} />
 
         <label htmlFor="task-description">説明</label>
         <textarea id="task-description" value={description} onChange={(e) => setDescription(e.target.value)} />
@@ -144,7 +174,7 @@ export function TaskDetail({
           <button type="button" id="task-save" className="primary" onClick={save} disabled={saving || !task}>
             保存
           </button>
-          <button type="button" id="task-close" onClick={onClose}>
+          <button type="button" id="task-close" onClick={onClose} disabled={saving}>
             閉じる
           </button>
         </div>

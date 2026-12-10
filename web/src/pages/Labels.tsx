@@ -1,5 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { api, errorMessage, type Label } from "../api";
+import { api, errorMessage, getAll, type Label } from "../api";
 
 export function Labels() {
   const [labels, setLabels] = useState<Label[]>([]);
@@ -9,7 +9,7 @@ export function Labels() {
 
   const load = useCallback(async () => {
     try {
-      setLabels((await api.get<Label[]>("/labels")) ?? []);
+      setLabels(await getAll<Label>("/labels"));
     } catch (e) {
       setError(errorMessage(e));
     }

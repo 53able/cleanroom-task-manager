@@ -18,3 +18,9 @@
 [review-fix] S3: ログインはユーザー不在時も固定のダミー argon2id ハッシュに対して verify を1回実行（応答時間でユーザーの有無を区別させない）。73 文字以上のパスワードはハッシュせず 412/1011。/api/v1 全体に hono/body-limit 2 MB、超過は 413 {code:413,message}。
 [review-fix] S4: GET /projects のアーカイブ除外と ?is_archived を削除（アーカイブは Out of Scope。is_archived は保存のみ）。T3 の「アーカイブ済みを隠す」記述はこれで置き換え。
 [review-fix] S5: bun:sqlite は同期 API で、createTask のトランザクション（BEGIN IMMEDIATE〜COMMIT）は await を挟まないため、1スレッド内で2つのトランザクションは真に重ならない。AC23 は同じファイル DB への2接続（別 app）でリクエストを交互に並行発行して検証する。
+[review-fix] B1: 一覧取得は api.ts の `getAll<T>(path)`（per_page=250 で `x-pagination-total-pages` まで辿る）に統一（/projects, /labels, list view の tasks）。kanban view と views/buckets はサーバーがページングしないので対象外。
+[review-fix] B2/W5: 期限は web/src/dates.ts で変換。date input の日付 → ローカル 0:00 の toISOString()、表示・input はその瞬間のローカル日付、クリアは "0001-01-01T00:00:00Z"。TaskDetail は date input が読み込み時から変わったときだけ due_date を送る（他クライアントが設定した時刻を保つため）。超過判定は「期限日のローカル翌日 0:00 以降」。T9 の「UTC 日付で統一」はこれで置き換え。
+[review-fix] W2: 401 時の挙動は api.ts の `holdAuthRedirect()` で制御。TaskDetail が開いている間は 401 でも token は即削除するが "auth-changed" を保留し、ダイアログを閉じた時点で発火してログイン画面へ移る（入力中の内容と role=alert のエラーを残すため）。保存中は Esc と「閉じる」を無効化。
+[review-fix] W3: ダイアログは開いたとき #task-title にフォーカス、Tab/Shift+Tab をダイアログ内で循環、閉じたら開く前にフォーカスしていた要素へ戻す（DOM 依存のため unit test なし）。
+[review-fix] W4: ApiError.message は messageFor(status, code) の日本語、サーバーの英文は ApiError.detail に保持。
+[review-fix] N2/N3/N5: Login はモード切替でエラーを消し、登録成功後のログイン画面に role=status で「登録しました。ログインしてください」。TaskDetail の onSaved を廃止し、再読み込みは親の onClose で1回だけ。tabs のリンクに class "tab" を付けて CSS の noDescendingSpecificity を解消（`a[href$="/kanban"]` セレクタは不変）。

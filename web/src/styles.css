@@ -102,6 +102,14 @@ button:disabled {
   padding: 8px 10px;
   margin: 8px 0;
 }
+.notice {
+  color: var(--done);
+  background: #f1f8f2;
+  border: 1px solid #b9dfc0;
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  margin: 8px 0;
+}
 .empty {
   color: var(--muted);
 }
@@ -175,6 +183,12 @@ button:disabled {
   padding: 6px 8px;
   border-radius: var(--radius);
 }
+.sidebar .as-button {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+}
 .sidebar a:hover,
 .sidebar .as-button:hover,
 .sidebar a.active {
@@ -183,12 +197,6 @@ button:disabled {
 }
 .sidebar .brand:hover {
   background: none;
-}
-.sidebar .as-button {
-  width: 100%;
-  text-align: left;
-  background: none;
-  border: none;
 }
 .sidebar-bottom {
   margin-top: auto;
@@ -224,12 +232,12 @@ button:disabled {
   border-bottom: 1px solid var(--border);
   margin-bottom: 16px;
 }
-.tabs a {
+.tabs .tab {
   padding: 8px 16px;
   color: var(--muted);
   border-bottom: 2px solid transparent;
 }
-.tabs a.active {
+.tabs .tab.active {
   color: var(--primary);
   border-bottom-color: var(--primary);
   font-weight: 600;
@@ -283,10 +291,6 @@ button:disabled {
 .task-title:hover {
   background: none;
   color: var(--primary);
-}
-.task-row.done .task-title {
-  text-decoration: line-through;
-  color: var(--muted);
 }
 .task-row.done {
   background: #f8faf8;
@@ -431,6 +435,10 @@ button:disabled {
   font-weight: 600;
 }
 .card.done .task-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.task-row.done .task-title {
   text-decoration: line-through;
   color: var(--muted);
 }

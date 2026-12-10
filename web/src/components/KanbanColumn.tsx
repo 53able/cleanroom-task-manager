@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { type Bucket, isEmptyDate, PRIORITIES, type Task } from "../api";
-import { formatDue } from "./TaskRow";
+import { formatDue } from "../dates";
 
 export const DRAG_TYPE = "text/x-task-id";
 

@@ -1,5 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { api, errorMessage, getListView, type Project, type Task } from "../api";
+import { api, errorMessage, getAll, getListView, type Project, type Task } from "../api";
 import { ProjectHeader } from "../components/ProjectHeader";
 import { TaskDetail } from "../components/TaskDetail";
 import { TaskRow } from "../components/TaskRow";
@@ -10,12 +10,13 @@ export function ProjectList({ projectId }: { projectId: number }) {
   const [title, setTitle] = useState("");
   const [error, setError] = useState("");
   const [openId, setOpenId] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const [p, view] = await Promise.all([api.get<Project>(`/projects/${projectId}`), getListView(projectId)]);
       setProject(p);
-      setTasks((await api.get<Task[]>(`/projects/${projectId}/views/${view.id}/tasks`)) ?? []);
+      setTasks(await getAll<Task>(`/projects/${projectId}/views/${view.id}/tasks`));
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -26,14 +27,18 @@ export function ProjectList({ projectId }: { projectId: number }) {
 
   async function add(e: FormEvent) {
     e.preventDefault();
-    if (!title.trim()) return;
+    // Ignore Enter/clicks while a create is in flight so one input cannot create two tasks (W1).
+    if (busy || !title.trim()) return;
     setError("");
+    setBusy(true);
     try {
       const t = await api.put<Task>(`/projects/${projectId}/tasks`, { title: title.trim() });
       setTasks((prev) => [...prev, t]);
       setTitle("");
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -64,7 +69,7 @@ export function ProjectList({ projectId }: { projectId: number }) {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
-        <button type="submit" id="add-task" className="primary">
+        <button type="submit" id="add-task" className="primary" disabled={busy}>
           追加
         </button>
       </form>
@@ -90,7 +95,6 @@ export function ProjectList({ projectId }: { projectId: number }) {
             setOpenId(null);
             load();
           }}
-          onSaved={load}
         />
       )}
     </section>

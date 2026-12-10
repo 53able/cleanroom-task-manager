@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { api, errorMessage, setToken } from "../api";
 
 export function Login({ mode }: { mode: "login" | "register" }) {
@@ -8,15 +8,25 @@ export function Login({ mode }: { mode: "login" | "register" }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  // App renders <Login> at the same place for both modes, so state survives a mode switch: drop the old error,
+  // and keep the "registered" notice only on the login screen (N2).
+  useEffect(() => {
+    setError("");
+    if (mode === "register") setNotice("");
+  }, [mode]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
+    setNotice("");
     setBusy(true);
     try {
       if (isRegister) {
         await api.post("/register", { username, email, password });
-        // 登録後はログイン画面へ遷移する。
+        // 登録後はログイン画面へ遷移し、登録できたことを知らせる。
+        setNotice("登録しました。ログインしてください");
         window.location.hash = "#/login";
         return;
       }
@@ -65,6 +75,11 @@ export function Login({ mode }: { mode: "login" | "register" }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        {notice && !isRegister && (
+          <p role="status" className="notice">
+            {notice}
+          </p>
+        )}
         {error && (
           <p role="alert" className="error">
             {error}

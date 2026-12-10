@@ -5,10 +5,10 @@ export function ProjectHeader({ projectId, title, tab }: { projectId: number; ti
         <h1>{title}</h1>
       </div>
       <nav className="tabs" aria-label="表示切り替え">
-        <a href={`#/projects/${projectId}/list`} className={tab === "list" ? "active" : ""}>
+        <a href={`#/projects/${projectId}/list`} className={`tab${tab === "list" ? " active" : ""}`}>
           リスト
         </a>
-        <a href={`#/projects/${projectId}/kanban`} className={tab === "kanban" ? "active" : ""}>
+        <a href={`#/projects/${projectId}/kanban`} className={`tab${tab === "kanban" ? " active" : ""}`}>
           カンバン
         </a>
       </nav>

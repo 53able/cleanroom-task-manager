@@ -1,9 +1,5 @@
 import { isEmptyDate, PRIORITIES, type Task } from "../api";
-
-export function formatDue(s: string): string {
-  const d = new Date(s);
-  return `${d.getUTCFullYear()}/${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
-}
+import { formatDue, isOverdue } from "../dates";
 
 export function TaskRow({
   task,
@@ -14,10 +10,10 @@ export function TaskRow({
   onToggle: (t: Task) => void;
   onOpen: (t: Task) => void;
 }) {
-  const overdue = !task.done && !isEmptyDate(task.due_date) && new Date(task.due_date) < new Date();
+  const overdue = !task.done && isOverdue(task.due_date);
   return (
     <li className={`task-row${task.done ? " done" : ""}`} data-task-id={task.id}>
-      <input type="checkbox" checked={task.done} aria-label={task.title} onChange={() => onToggle(task)} />
+      <input type="checkbox" checked={task.done} aria-label={`${task.title} を完了`} onChange={() => onToggle(task)} />
       <span className="task-id">{task.identifier}</span>
       <button type="button" className="task-title" onClick={() => onOpen(task)}>
         {task.title}

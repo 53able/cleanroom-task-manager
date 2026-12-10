@@ -1,5 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { api, errorMessage, type Project } from "../api";
+import { api, errorMessage, getAll, type Project } from "../api";
 import { PROJECTS_CHANGED } from "../components/Sidebar";
 import { navigate } from "../router";
 
@@ -7,10 +7,11 @@ export function Projects() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [title, setTitle] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      setProjects((await api.get<Project[]>("/projects")) ?? []);
+      setProjects(await getAll<Project>("/projects"));
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -21,8 +22,10 @@ export function Projects() {
 
   async function create(e: FormEvent) {
     e.preventDefault();
-    if (!title.trim()) return;
+    // Ignore repeated submits while a create is in flight (W1).
+    if (busy || !title.trim()) return;
     setError("");
+    setBusy(true);
     try {
       const p = await api.put<Project>("/projects", { title: title.trim() });
       setTitle("");
@@ -30,6 +33,8 @@ export function Projects() {
       navigate(`/projects/${p.id}/list`);
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -44,7 +49,7 @@ export function Projects() {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
-        <button type="submit" id="create-project" className="primary">
+        <button type="submit" id="create-project" className="primary" disabled={busy}>
           作成
         </button>
       </form>

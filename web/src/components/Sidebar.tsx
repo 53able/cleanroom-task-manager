@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, clearToken, type Project } from "../api";
+import { clearToken, getAll, type Project } from "../api";
 import { navigate, useRoute } from "../router";
 
 export const PROJECTS_CHANGED = "projects-changed";
@@ -10,7 +10,7 @@ export function Sidebar() {
 
   const load = useCallback(async () => {
     try {
-      setProjects((await api.get<Project[]>("/projects")) ?? []);
+      setProjects(await getAll<Project>("/projects"));
     } catch {
       // 401 は api.ts がログイン画面へ戻す。それ以外は一覧を空のままにする。
     }
