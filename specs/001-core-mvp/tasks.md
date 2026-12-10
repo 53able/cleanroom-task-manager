@@ -30,7 +30,7 @@ Execution mode: 2 並列ストリーム（server / web）。各ストリーム�
 - Verify: `bun test server/src/tasks.test.ts`
 
 ## T5: カンバンのバケットと done 連動
-- [ ] Status
+- [x] Status
 - Done when: `bun test server/src/buckets.test.ts` が AC14・AC15 とバケットの AC8 を検証してグリーン
 - Depends on: T4
 - Files: `server/src/repo/buckets.ts`, `server/src/routes/buckets.ts`, `server/src/buckets.test.ts`

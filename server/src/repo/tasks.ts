@@ -124,6 +124,37 @@ function nextIndex(db: Database, projectId: number): number {
   );
 }
 
+/**
+ * Keeps bucket and done in sync for the project's kanban view (AC15):
+ * a changed bucket drives done (into done bucket → done, out of it → undone);
+ * otherwise a changed done drives the bucket (done → done bucket, undone while in done bucket → default bucket).
+ */
+function syncBucketDone(
+  db: Database,
+  projectId: number,
+  prev: { bucket_id: number; done: boolean },
+  req: { bucket_id?: number; done?: boolean },
+): { bucket_id: number; done: boolean } {
+  const view = kanbanView(db, projectId);
+  if (!view) return { bucket_id: prev.bucket_id, done: req.done ?? prev.done };
+  const doneBucket = view.done_bucket_id;
+  if (req.bucket_id !== undefined && req.bucket_id !== 0 && req.bucket_id !== prev.bucket_id) {
+    const ok = db.query("SELECT 1 FROM buckets WHERE id = ? AND project_view_id = ?").get(req.bucket_id, view.id);
+    if (!ok) throw badRequest("bucket_id does not belong to this project's kanban view.");
+    let done = req.done ?? prev.done;
+    if (doneBucket && req.bucket_id === doneBucket) done = true;
+    else if (doneBucket && prev.bucket_id === doneBucket) done = false;
+    return { bucket_id: req.bucket_id, done };
+  }
+  if (req.done !== undefined && req.done !== prev.done) {
+    let bucket = prev.bucket_id;
+    if (req.done && doneBucket) bucket = doneBucket;
+    else if (!req.done && doneBucket && bucket === doneBucket) bucket = view.default_bucket_id;
+    return { bucket_id: bucket, done: req.done };
+  }
+  return prev;
+}
+
 function defaultBucket(db: Database, projectId: number): number {
   return kanbanView(db, projectId)?.default_bucket_id ?? 0;
 }
@@ -139,7 +170,12 @@ export function createTask(
   return db
     .transaction(() => {
       const ts = now();
-      const done = input.done ?? false;
+      const { bucket_id, done } = syncBucketDone(
+        db,
+        projectId,
+        { bucket_id: defaultBucket(db, projectId), done: false },
+        { bucket_id: input.bucket_id, done: input.done },
+      );
       const row = db
         .query<TaskRow, (string | number)[]>(
           `INSERT INTO tasks (title, description, done, done_at, due_date, start_date, end_date, priority, percent_done,
@@ -159,7 +195,7 @@ export function createTask(
           input.hex_color ?? "",
           projectId,
           nextIndex(db, projectId),
-          defaultBucket(db, projectId),
+          bucket_id,
           userId,
           ts,
           ts,
@@ -190,13 +226,23 @@ export function updateTask(db: Database, userId: number, id: number, input: Task
         position: input.position ?? cur.position,
         updated: ts,
       };
+      let synced: { bucket_id: number; done: boolean };
       if (input.project_id !== undefined && input.project_id !== cur.project_id) {
         loadOwnedProject(db, userId, input.project_id);
         next.project_id = input.project_id;
         next.index = nextIndex(db, input.project_id);
-        next.bucket_id = defaultBucket(db, input.project_id);
+        // The old bucket_id belongs to the old project; start from the target's default bucket.
+        synced = syncBucketDone(
+          db,
+          input.project_id,
+          { bucket_id: defaultBucket(db, input.project_id), done: false },
+          { done: input.done ?? cur.done === 1 },
+        );
+      } else {
+        synced = syncBucketDone(db, cur.project_id, { bucket_id: cur.bucket_id, done: cur.done === 1 }, input);
       }
-      if (input.done !== undefined) next.done = input.done ? 1 : 0;
+      next.bucket_id = synced.bucket_id;
+      next.done = synced.done ? 1 : 0;
       if (next.done !== cur.done) next.done_at = next.done ? ts : ZERO_DATE;
       db.run(
         `UPDATE tasks SET title = ?, description = ?, done = ?, done_at = ?, due_date = ?, start_date = ?, end_date = ?,
