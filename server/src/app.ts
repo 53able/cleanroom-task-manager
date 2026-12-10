@@ -4,6 +4,7 @@ import { requireAuth } from "./auth";
 import { ApiError, ErrorCode } from "./http";
 import { authRoutes } from "./routes/auth";
 import { projectRoutes } from "./routes/projects";
+import { taskRoutes } from "./routes/tasks";
 
 export type AppEnv = { Variables: { userId: number } };
 export type AppOptions = { jwtSecret?: string; log?: (line: string) => void };
@@ -62,6 +63,7 @@ export function createApp(db: Database, opts: AppOptions = {}) {
 
   api.route("/", authRoutes(db, secret));
   api.route("/", projectRoutes(db));
+  api.route("/", taskRoutes(db));
 
   app.route("/api/v1", api);
   return app;

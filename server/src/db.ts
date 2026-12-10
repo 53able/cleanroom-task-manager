@@ -52,6 +52,29 @@ export const MIGRATIONS: string[] = [
     updated TEXT NOT NULL
   )`,
   "CREATE INDEX buckets_view ON buckets(project_view_id)",
+  // v3 (T4): tasks. bucket_id is the task's bucket in its project's kanban view.
+  `CREATE TABLE tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    done INTEGER NOT NULL DEFAULT 0,
+    done_at TEXT NOT NULL DEFAULT '0001-01-01T00:00:00Z',
+    due_date TEXT NOT NULL DEFAULT '0001-01-01T00:00:00Z',
+    start_date TEXT NOT NULL DEFAULT '0001-01-01T00:00:00Z',
+    end_date TEXT NOT NULL DEFAULT '0001-01-01T00:00:00Z',
+    priority INTEGER NOT NULL DEFAULT 0,
+    percent_done REAL NOT NULL DEFAULT 0,
+    hex_color TEXT NOT NULL DEFAULT '',
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    "index" INTEGER NOT NULL,
+    bucket_id INTEGER NOT NULL DEFAULT 0,
+    position REAL NOT NULL DEFAULT 0,
+    created_by INTEGER NOT NULL REFERENCES users(id),
+    created TEXT NOT NULL,
+    updated TEXT NOT NULL,
+    UNIQUE (project_id, "index")
+  )`,
+  "CREATE INDEX tasks_bucket ON tasks(bucket_id)",
 ];
 
 export function schemaVersion(db: Database): number {

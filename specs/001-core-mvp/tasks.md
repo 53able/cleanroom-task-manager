@@ -23,7 +23,7 @@ Execution mode: 2 並列ストリーム（server / web）。各ストリーム�
 - Verify: `bun test server/src/projects.test.ts`
 
 ## T4: タスク CRUD と一覧
-- [ ] Status
+- [x] Status
 - Done when: `bun test server/src/tasks.test.ts` が AC9〜AC13・AC23 とタスクの AC8 を検証してグリーン
 - Depends on: T3
 - Files: `server/src/repo/tasks.ts`, `server/src/routes/tasks.ts`, `server/src/tasks.test.ts`
