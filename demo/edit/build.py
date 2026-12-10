@@ -7,6 +7,7 @@ Cards are full-frame HTML renders. Scenes are joined with short cross-fades.
 
 Run from the repo root: python3 demo/edit/build.py   (needs ffmpeg and agent-browser)
 """
+import json
 import os
 import subprocess
 import urllib.parse
@@ -26,7 +27,12 @@ os.makedirs(CLIP, exist_ok=True)
 B1 = "out/board-01-harness-spec-plan.project/capture.mp4"
 B2 = "out/board-02-implement.project/capture.mp4"
 B3 = "out/board-03-review-release.project/capture.mp4"
-APP = "out/app-demo.project/capture.marked.mp4"  # app footage with the click markers burned in
+APP = "out/app-demo.project/capture.mp4"  # raw app footage; markers are drawn below from events.json
+APP_EVENTS = json.load(open("out/app-demo.project/events.json"))
+# The recorder's burned-in markers stay ~1.2 s after a click and end up on the next screen.
+# Ours lead up to the action and end right after it, before the UI changes.
+MARK = {"click": (0.45, 0.10), "type": (0.15, 0.40)}  # seconds before / after the event
+MARK_COLOR, MARK_PAD, MARK_T = "0xF5C518", 5, 4
 
 # Crop boxes (x, y, w, h) on the 1440x900 board, all 16:10 so they scale into the footage area.
 # The 5th value lists edges where the crop cuts through content; those edges fade into the background.
@@ -77,6 +83,29 @@ def card_clip(kind: str, seconds: float, path: str) -> float:
     return seconds
 
 
+def markers(src, start, end, speed) -> str:
+    """drawbox filters (in scaled footage coordinates, shot-local time) for events inside the shot."""
+    if src != APP:
+        return ""
+    evs = [e for e in APP_EVENTS if e["kind"] in MARK and e.get("rect") and start <= e["tMs"] / 1000 < end]
+    out = []
+    for k, e in enumerate(evs):
+        t = e["tMs"] / 1000
+        pre, post = MARK[e["kind"]]
+        a, b = max(t - pre, start), min(t + post, end)
+        if k + 1 < len(evs):  # never overlap the next marker
+            nt = evs[k + 1]["tMs"] / 1000
+            b = min(b, nt - MARK[evs[k + 1]["kind"]][0])
+        if b <= a:
+            continue
+        r = e["rect"]
+        x, y = round(r["x"] * AREA_W) - MARK_PAD, round(r["y"] * AREA_H) - MARK_PAD
+        w, h = round(r["w"] * AREA_W) + 2 * MARK_PAD, round(r["h"] * AREA_H) + 2 * MARK_PAD
+        la, lb = (a - start) / speed, (b - start) / speed
+        out.append(f",drawbox=x={x}:y={y}:w={w}:h={h}:color={MARK_COLOR}:t={MARK_T}:enable='between(t,{la:.3f},{lb:.3f})'")
+    return "".join(out)
+
+
 def shot_clip(i: int, src, start, end, speed, crop, chip, tone, caption, path: str) -> float:
     band = f"{IMG}/band-{i:02d}.png"
     render_png({"kind": "band", "chip": chip, "tone": tone, "text": caption}, 1920, 140, band)
@@ -93,7 +122,7 @@ def shot_clip(i: int, src, start, end, speed, crop, chip, tone, caption, path: s
         last = f"e{k}"
     vf = (
         f"[0:v]trim=start={start}:end={end},setpts=(PTS-STARTPTS)/{speed},fps={FPS},"
-        f"{crop_f}scale={AREA_W}:{AREA_H}:flags=lanczos,setsar=1[v];"
+        f"{crop_f}scale={AREA_W}:{AREA_H}:flags=lanczos,setsar=1{markers(src, start, end, speed)}[v];"
         f"color=c={BG}:s=1920x1080:r={FPS}[bg];"
         f"[bg][v]overlay={AREA_X}:0:shortest=1[a]{chain};[{last}][1:v]overlay=0:{AREA_H}[o];[o]format=yuv420p[out]"
     )
