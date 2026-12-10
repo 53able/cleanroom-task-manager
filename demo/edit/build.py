@@ -41,23 +41,30 @@ TASKS = (20, 186, 752, 470, "")    # task list: shows tasks ticking off
 ACTIVITY = (768, 404, 656, 410, "b")  # activity log: newest event on top
 
 # Scenes: list of shots. Shots inside a scene are hard-cut; scenes are cross-faded.
-# shot = (source, start, end, speed, crop, chip, tone, caption) | ("card", kind, seconds)
+# shot = (source, start, end, speed, crop, chip, tone, caption, skill, sub) | ("card", kind, seconds)
 SCENES = [
-    [("card", "open", 2.6)],
-    [(B1, 0, 213, 40, PHASES, "spec-interviewer", "", "書く前に質問し、受け入れ条件25件の仕様にする")],
-    [(B2, 0, 1098, 125, TASKS, "task-executor-handoff", "", "2体のエージェントが server と web を並列に実装")],
+    [("card", "open", 5.5)],
+    [("card", "premise", 8.0)],
+    [(B1, 0, 213, 30, PHASES, "1 仕様", "", "書く前に質問し、受け入れ条件25件の仕様と11個のタスクにする",
+      "spec-interviewer", "上段の工程（スキル名）が左から右へ進み、下の TASKS に計画したタスクが並ぶ")],
+    [(B2, 0, 1098, 110, TASKS, "2 実装", "", "2体のエージェントが server と web を並列に実装",
+      "task-executor-handoff", "server 側（T1〜T6）と web 側（T7〜T11）のチェックが同時に埋まっていく")],
     [
-        (APP, 1.5, 6.9, 2.5, None, "完成したアプリ", "ok", "新規ユーザーとして登録し、ログインする"),
-        (APP, 8.2, 14.0, 2.0, None, "完成したアプリ", "ok", "プロジェクトを作り、やることを書き出す"),
-        (APP, 14.0, 20.9, 1.4, None, "完成したアプリ", "ok", "期限・優先度・ラベル・列を1画面で編集する"),
-        (APP, 20.9, 24.9, 1.3, None, "完成したアプリ", "ok", "完了にすると、カンバンの Done 列へ自動で移る"),
-        (APP, 25.6, 27.6, 1.0, None, "完成したアプリ", "ok", "再読み込みしても列とログイン状態は保たれる"),
+        (APP, 1.5, 6.9, 2.0, None, "動作確認", "ok", "新規ユーザーとして登録し、ログインする",
+         "", "パスワードは argon2id でハッシュ化して保存。黄色の枠が操作した箇所"),
+        (APP, 8.2, 14.0, 1.6, None, "動作確認", "ok", "プロジェクトを作り、やることを書き出す", "", "タスクは Enter で続けて追加できる"),
+        (APP, 14.0, 20.9, 1.2, None, "動作確認", "ok", "期限・優先度・ラベル・列を1画面で編集する", "", "右側の詳細パネルで編集し、「保存」でまとめて送る"),
+        (APP, 20.9, 24.9, 1.1, None, "動作確認", "ok", "完了にすると、カンバンの Done 列へ自動で移る", "", "完了の印と Done 列は連動している"),
+        (APP, 25.6, 27.6, 1.0, None, "動作確認", "ok", "再読み込みしても列とログイン状態は保たれる", "", "データは SQLite に保存。ログインは72時間有効"),
     ],
-    [(B3, 0, 340, 110, ACTIVITY, "adversarial-review-gate", "", "書いた本人ではなく、記憶を持たないレビュアーが見る")],
-    [("card", "turn", 4.2)],
-    [(B3, 336, 832, 140, ACTIVITY, "task-executor-handoff", "", "指摘を再現するテストを先に書いてから直す")],
-    [(B3, 832, 1240, 120, ACTIVITY, "adversarial-review-gate", "ok", "別の目がもう一度確かめて APPROVE")],
-    [("card", "end", 3.4)],
+    [(B3, 0, 340, 60, ACTIVITY, "3 レビュー", "", "書いた本人ではなく、記憶を持たないレビュアーが見る",
+      "adversarial-review-gate", "実装の会話を渡されていない2人が、server と web を別々に判定する")],
+    [("card", "turn", 7.5)],
+    [(B3, 336, 832, 80, ACTIVITY, "4 修正", "", "指摘を再現するテストを先に書いてから直す",
+      "task-executor-handoff", "テストが失敗することを確かめてから直し、通ることを確かめる")],
+    [(B3, 832, 1240, 70, ACTIVITY, "5 再レビュー", "ok", "別の目がもう一度確かめて APPROVE",
+      "adversarial-review-gate", "画面はアクティビティログ。新しい出来事ほど上に出る")],
+    [("card", "end", 6.0)],
 ]
 
 
@@ -106,9 +113,9 @@ def markers(src, start, end, speed) -> str:
     return "".join(out)
 
 
-def shot_clip(i: int, src, start, end, speed, crop, chip, tone, caption, path: str) -> float:
+def shot_clip(i: int, src, start, end, speed, crop, chip, tone, caption, skill, sub, path: str) -> float:
     band = f"{IMG}/band-{i:02d}.png"
-    render_png({"kind": "band", "chip": chip, "tone": tone, "text": caption}, 1920, 140, band)
+    render_png({"kind": "band", "chip": chip, "tone": tone, "text": caption, "skill": skill, "sub": sub}, 1920, 140, band)
     crop_f = f"crop={crop[2]}:{crop[3]}:{crop[0]}:{crop[1]}," if crop else ""
     edges = crop[4] if crop else ""
     # Background-coloured ramps (alpha 0 -> 255) laid over the edges the crop cuts through.

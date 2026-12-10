@@ -8,10 +8,25 @@
   * { box-sizing: border-box; margin: 0; }
   html, body { background: var(--bg); color: var(--text); font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; }
   .band { width: 1920px; height: 140px; display: flex; align-items: center; gap: 28px; padding: 0 208px; border-top: 1px solid var(--line); }
-  .band .chip { font: 600 24px/1 ui-monospace, Menlo, monospace; color: var(--accent); border: 2px solid var(--accent); border-radius: 999px; padding: 10px 18px; white-space: nowrap; }
+  .band .chip { font: 600 24px/1 ui-monospace, Menlo, monospace; color: var(--accent); border: 2px solid var(--accent); border-radius: 999px; padding: 10px 18px; white-space: nowrap; min-width: 190px; text-align: center; }
   .band .chip.bad { color: var(--bad); border-color: var(--bad); }
   .band .chip.ok { color: var(--ok); border-color: var(--ok); }
-  .band .text { font-weight: 700; font-size: 38px; letter-spacing: .01em; }
+  .band .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .band .text { font-weight: 700; font-size: 36px; letter-spacing: .01em; white-space: nowrap; }
+  .band .subt { font-weight: 500; font-size: 24px; color: var(--muted); white-space: nowrap; }
+  .band .subt code { font: 600 22px ui-monospace, Menlo, monospace; color: #aab8d6; margin-right: 10px; }
+  .lead { font-weight: 500; font-size: 34px; line-height: 1.6; color: #c9cfdb; max-width: 1400px; }
+  .flow { display: flex; gap: 14px; align-items: stretch; margin-top: 8px; }
+  .flow .st { flex: 1; border: 1.5px solid var(--line); background: var(--panel); border-radius: 14px; padding: 18px 20px; }
+  .flow .st .n { font: 600 20px ui-monospace, Menlo, monospace; color: var(--accent); }
+  .flow .st .l { font-weight: 800; font-size: 34px; margin-top: 6px; }
+  .flow .st .d { font-size: 21px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+  .flow .ar { align-self: center; color: var(--muted); font-size: 30px; }
+  ul.rules { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+  ul.rules li { font-size: 32px; font-weight: 700; }
+  ul.rules li small { display: block; font-size: 24px; font-weight: 500; color: var(--muted); margin-top: 4px; }
+  ul.items li .why { display: block; font-size: 28px; font-weight: 500; color: var(--muted); margin-top: 8px; }
+  .note { font-size: 28px; color: var(--muted); margin-top: 18px; }
   .card { width: 1920px; height: 1080px; display: flex; flex-direction: column; justify-content: center; padding: 0 240px; gap: 28px;
     background: radial-gradient(1200px 700px at 20% 30%, #1a2338 0%, var(--bg) 70%); }
   .kicker { font: 600 24px/1 ui-monospace, Menlo, monospace; color: var(--muted); letter-spacing: .08em; }
@@ -23,7 +38,7 @@
   .rule.bad { background: var(--bad); }
   ul.items { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 18px; }
   ul.items li { font-weight: 700; font-size: 46px; display: flex; gap: 22px; align-items: baseline; }
-  ul.items li span { font: 600 26px/1 ui-monospace, Menlo, monospace; color: var(--bad); border: 1.5px solid var(--bad); border-radius: 8px; padding: 6px 10px; }
+  ul.items li > span { font: 600 26px/1 ui-monospace, Menlo, monospace; color: var(--bad); border: 1.5px solid var(--bad); border-radius: 8px; padding: 6px 10px; }
   .stats { display: flex; gap: 72px; margin-top: 12px; }
   .stat .v { font-weight: 800; font-size: 96px; line-height: 1; font-variant-numeric: tabular-nums; }
   .stat .k { font-size: 28px; color: var(--muted); margin-top: 10px; }
@@ -37,20 +52,41 @@
   const root = document.getElementById("root");
   const kind = p.get("kind");
   if (kind === "band") {
-    root.innerHTML = `<div class="band"><span class="chip ${esc(p.get("tone"))}">${esc(p.get("chip"))}</span><span class="text">${esc(p.get("text"))}</span></div>`;
+    const skill = p.get("skill") ? `<code>${esc(p.get("skill"))}</code>` : "";
+    const sub = p.get("sub") || p.get("skill") ? `<span class="subt">${skill}${esc(p.get("sub"))}</span>` : "";
+    root.innerHTML = `<div class="band"><span class="chip ${esc(p.get("tone"))}">${esc(p.get("chip"))}</span><div class="col"><span class="text">${esc(p.get("text"))}</span>${sub}</div></div>`;
   } else if (kind === "open") {
     root.innerHTML = `<div class="card"><div class="kicker">VIKUNJA CLEAN-ROOM BUILD</div><div class="rule"></div>
-      <div class="big">依頼は、1行だけ。</div><div class="sub">「Vikunja を作って」</div></div>`;
+      <div class="big">依頼は、1行だけ。</div><div class="sub">「Vikunja を作って」</div>
+      <div class="lead">Vikunja は、自分のサーバーで動かす ToDo・プロジェクト管理アプリ。<br>これを AI エージェントが、元のコードを見ずに一から作り直す。</div></div>`;
+  } else if (kind === "premise") {
+    root.innerHTML = `<div class="card"><div class="kicker">HOW IT WAS BUILT</div><div class="rule"></div>
+      <ul class="rules">
+        <li>元のソースコードは読まない（クリーンルーム）<small>根拠にしてよいのは、公開 API ドキュメントと、画面で観察できる挙動だけ</small></li>
+        <li>工程ごとに、決まった手順書（スキル）に沿って進める<small>agentic-delivery-skills：各工程の手順と、次へ進む条件が書かれている</small></li>
+      </ul>
+      <div class="flow">
+        <div class="st"><div class="n">1</div><div class="l">仕様</div><div class="d">質問して<br>合否の基準を決める</div></div><div class="ar">→</div>
+        <div class="st"><div class="n">2</div><div class="l">実装</div><div class="d">タスクに分け<br>並列で作る</div></div><div class="ar">→</div>
+        <div class="st"><div class="n">3</div><div class="l">レビュー</div><div class="d">別の目が<br>差分を疑う</div></div><div class="ar">→</div>
+        <div class="st"><div class="n">4</div><div class="l">修正</div><div class="d">テストを先に<br>書いて直す</div></div><div class="ar">→</div>
+        <div class="st"><div class="n">5</div><div class="l">再レビュー</div><div class="d">直ったかを<br>もう一度確かめる</div></div>
+      </div></div>`;
   } else if (kind === "turn") {
     root.innerHTML = `<div class="card"><div class="kicker bad">REVIEW · REQUEST_CHANGES</div><div class="rule bad"></div>
       <div class="big">差し戻し</div>
-      <ul class="items"><li><span>blocker 1</span>51件目以降のタスクが消える</li><li><span>blocker 2</span>保存のたびに期限の時刻が書き換わる</li></ul></div>`;
+      <ul class="items">
+        <li><span>blocker 1</span><div>51件目以降のタスクが消える<span class="why">API は1回に50件まで返す。画面が2ページ目以降を取りに行っていなかった</span></div></li>
+        <li><span>blocker 2</span><div>保存のたびに期限の時刻が書き換わる<span class="why">触っていない期限まで送り直し、そのたびに時刻が UTC 0時に丸められていた</span></div></li>
+      </ul>
+      <div class="note">アプリは動いていた。録画も正常に通っていた。それでも、使えば壊れる箇所が2つ残っていた。</div></div>`;
   } else if (kind === "end") {
     root.innerHTML = `<div class="card"><div class="kicker">VIKUNJA CLEAN-ROOM BUILD</div><div class="rule"></div>
       <div class="big">完成。</div>
       <div class="stats"><div class="stat"><div class="v">25</div><div class="k">受け入れ条件</div></div>
       <div class="stat"><div class="v ok">80</div><div class="k">tests green</div></div>
-      <div class="stat"><div class="v">2</div><div class="k">レビュー往復</div></div></div></div>`;
+      <div class="stat"><div class="v">2</div><div class="k">レビュー往復</div></div></div>
+      <div class="note">2件の指摘は点検項目（docs/review-items.md）に追加し、次の開発で毎回確かめる。<br>認証と DB 移行の変更は、マージ前に人の承認を待っている。</div></div>`;
   }
 </script>
 </body>
