@@ -17,6 +17,8 @@ Ticket: なし（このセッションの依頼「Vikunja をクリーンルー�
 - プロジェクト作成時に view を4つ自動作成する: List(list), Gantt(gantt), Table(table), Kanban(kanban)。Kanban には列 "To-Do" "Doing" "Done" を作り、`default_bucket_id`=To-Do、`done_bucket_id`=Done（推定: 公開ドキュメントに既定値の記載なし）
 - タスクの `index` はプロジェクト内で 1 からの連番、`identifier` は `#<index>`
 - priority は 0〜5 の整数（0=未設定, 5=DO NOW）。範囲外は 400
+- （learn 追記）UI の一覧は API の全ページを読む。期限はローカル日付として扱い（ローカル 0 時を UTC で保存）、変更していない日時フィールドは送り返さない
+- （learn 追記）リクエスト本文は 2 MB まで（超過は 413）、ログインのパスワードは 72 文字まで。列削除で既定列が done 列だけになった場合は `done_bucket_id=0` にする
 - UI は日本語。カンバンの列移動はドラッグ操作に加え、タスク詳細の「列」選択でも行える（キーボード・自動操作で再現できるように）
 
 ## API（MVP で実装する公開エンドポイント）
@@ -74,3 +76,4 @@ UI
 
 ## Follow-on work
 - プロジェクト共有と権限（max_permission）、Table / Gantt view、フィルタ構文（`filter=`）
+- （review 由来）ログイン試行回数の制限、カンバンの列ごとのページングと N+1 解消、RFC3339 の厳格な日付検証、ユーザー名の大文字小文字の正規化、ログイン後に元の画面へ戻す、TaskDetail の due_date 未送信を守る UI テスト

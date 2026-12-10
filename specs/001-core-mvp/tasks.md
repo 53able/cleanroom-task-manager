@@ -82,3 +82,6 @@ Execution mode: 2 並列ストリーム（server / web）。各ストリーム�
 - Stream server: T1 → T2 → T3 → T4 → T5 → T6
 - Stream web: T7 → T8 → T9 → T10（T1 のコミット後に開始）
 - 統合: T11（両ストリーム完了後、メインセッション）
+
+## Learn 注記
+- T8〜T10 の Done when（build + 正常系の録画）は緩すぎた。レビューで blocker 2件（全ページ取得・日時の往復）が見つかり修正済み（4a24f92）。次回の UI タスクは「51件以上」「TZ 2種」「API 失敗時」を Done when に含める

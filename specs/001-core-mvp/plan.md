@@ -16,6 +16,7 @@ Spec: ./spec.md
 | 自前 hash ルーター | ルートが5つ程度で依存追加（Ask first）を避けられる | react-router | 画面が10を超える、またはネストしたレイアウトが必要になったら |
 | JWT のみ（refresh なし） | spec の Out of Scope。72h で十分 | refresh cookie | 長期セッションの要望が出たら |
 | 所有者=唯一の権限 | 共有が Out of Scope | ACL テーブル | 共有機能を spec 化したら（Follow-on） |
+| （learn 追記）web を API 無しで先行実装 | 並列化で時間短縮。契約不一致は 0 件だった | 結合後に web を書く | 件数・日時の往復など実データ依存の欠陥がレビューまで残ったため、次回は web の各タスクで実サーバーに対する確認を Done when に入れる |
 | バックエンドと web を並列実装 | API 契約が spec で固定済み、ファイル所有権が server/ と web/ で分離できる | 直列実装 | 契約の解釈違いが統合で3件以上出たら直列に戻す |
 
 ## Files Affected
