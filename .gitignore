@@ -1,0 +1,10 @@
+node_modules/
+dist/
+out/
+*.db
+*.db-*
+.env
+demo/board/progress.json
+demo/board/state.json
+.omc/
+demo/.current-session

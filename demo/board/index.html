@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Progress</title>
+<style>
+  :root {
+    --bg: #0f1218; --panel: #171b23; --line: #262c38; --text: #e6e9ef; --muted: #8b93a5;
+    --accent: #5b8def; --ok: #3fb97a; --bad: #e5534b; --warn: #d9a441;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, "Hiragino Sans", "Segoe UI", sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 20px 28px 8px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: .02em; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .clock { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .pipeline { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; padding: 12px 28px; }
+  .ph { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 74px; transition: all .4s; }
+  .ph .n { font-size: 11px; color: var(--muted); }
+  .ph .l { font-weight: 600; font-size: 13px; word-break: break-all; }
+  .ph .d { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .ph.done { border-color: #2a5a40; }
+  .ph.done .n::after { content: " ✓"; color: var(--ok); }
+  .ph.cur { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(91,141,239,.35); background: #1a2233; }
+  .ph.cur .n::after { content: " ● 進行中"; color: var(--accent); }
+  main { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; padding: 8px 28px 24px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h2 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .06em; }
+  .col { display: flex; flex-direction: column; gap: 14px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .tasks li { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .tasks li:last-child { border-bottom: 0; }
+  .tasks .box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--muted); flex: none; margin-top: 2px; display: grid; place-items: center; font-size: 12px; }
+  .tasks li.done .box { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .tasks li.done .t { color: var(--muted); }
+  .tasks .id { color: var(--muted); font-variant-numeric: tabular-nums; width: 30px; flex: none; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 4px 0 10px; }
+  .bar > div { height: 100%; background: var(--ok); transition: width .6s; }
+  .check { display: flex; align-items: center; gap: 14px; }
+  .badge { font-weight: 700; padding: 4px 12px; border-radius: 999px; font-size: 14px; }
+  .badge.ok { background: rgba(63,185,122,.15); color: var(--ok); }
+  .badge.bad { background: rgba(229,83,75,.15); color: var(--bad); }
+  .badge.none { background: var(--line); color: var(--muted); }
+  .nums { font-variant-numeric: tabular-nums; color: var(--muted); }
+  pre { margin: 8px 0 0; font: 12px/1.45 ui-monospace, Menlo, monospace; color: #b8c0d0; white-space: pre-wrap; max-height: 110px; overflow: hidden; }
+  .commits li, .events li { padding: 4px 0; font-size: 13.5px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; }
+  .commits li:last-child, .events li:last-child { border-bottom: 0; }
+  .hash { font: 12.5px ui-monospace, Menlo, monospace; color: var(--warn); flex: none; }
+  .time { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; font-size: 12.5px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .k { color: var(--muted); font-size: 12px; }
+  .new { animation: flash 1.6s ease-out; }
+  @keyframes flash { from { background: rgba(91,141,239,.25); } to { background: transparent; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vikunja クリーンルーム実装</h1>
+  <span class="sub">agentic-delivery-skills による進行</span>
+  <span class="clock" id="updated"></span>
+</header>
+<section class="pipeline" id="pipeline"></section>
+<main>
+  <div class="col">
+    <div class="card">
+      <h2>Tasks</h2>
+      <div class="nums" id="taskSummary"></div>
+      <div class="bar"><div id="taskBar" style="width:0"></div></div>
+      <ul class="tasks" id="tasks"></ul>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <h2>make check</h2>
+      <div class="check" id="check"></div>
+      <pre id="checkTail"></pre>
+    </div>
+    <div class="card">
+      <h2>Activity</h2>
+      <ul class="events" id="events"></ul>
+    </div>
+    <div class="card">
+      <h2>Commits</h2>
+      <ul class="commits" id="commits"></ul>
+    </div>
+    <div class="card stats" id="stats"></div>
+  </div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const hhmm = (iso) => new Date(iso).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+  let lastKey = "";
+  const seen = new Set();
+  async function tick() {
+    let d;
+    try { d = await (await fetch("progress.json", { cache: "no-store" })).json(); } catch { return; }
+    const key = JSON.stringify(d);
+    if (key === lastKey) return;
+    lastKey = key;
+    $("updated").textContent = "更新 " + hhmm(d.updated);
+    const cur = d.phases.findIndex((p) => p.id === d.phase);
+    $("pipeline").innerHTML = d.phases.map((p, i) =>
+      `<div class="ph ${i < cur ? "done" : i === cur ? "cur" : ""}"><div class="n">${i + 1}</div><div class="l">${esc(p.label)}</div><div class="d">${esc(p.desc)}</div></div>`).join("");
+    const done = d.tasks.filter((t) => t.done).length;
+    $("taskSummary").textContent = d.tasks.length ? `${done} / ${d.tasks.length} 完了` : "tasks.md 未作成";
+    $("taskBar").style.width = d.tasks.length ? (100 * done / d.tasks.length) + "%" : "0";
+    $("tasks").innerHTML = d.tasks.map((t) =>
+      `<li class="${t.done ? "done" : ""}"><span class="box">${t.done ? "✓" : ""}</span><span class="id">${t.id}</span><span class="t">${esc(t.title)}</span></li>`).join("");
+    const c = d.check;
+    $("check").innerHTML = c
+      ? `<span class="badge ${c.ok ? "ok" : "bad"}">${c.ok ? "GREEN" : "RED"}</span><span class="nums">${c.pass} pass · ${c.fail} fail · ${hhmm(c.at)}</span>`
+      : `<span class="badge none">未実行</span>`;
+    $("checkTail").textContent = c ? c.tail.join("\n") : "";
+    $("events").innerHTML = d.events.slice().reverse().map((e) => {
+      const k = e.t + e.text; const isNew = !seen.has(k); seen.add(k);
+      return `<li class="${isNew ? "new" : ""}"><span class="time">${hhmm(e.t)}</span><span>${esc(e.text)}</span></li>`;
+    }).join("");
+    $("commits").innerHTML = d.commits.slice(0, 6).map((m) => `<li><span class="hash">${esc(m.hash)}</span><span>${esc(m.subject)}</span></li>`).join("");
+    const s = d.loc;
+    $("stats").innerHTML = [["server", s.server], ["web", s.web], ["specs", s.specs]].map(([k, v]) =>
+      `<div class="stat"><div class="v">${v.lines.toLocaleString()}</div><div class="k">${k} 行 · ${v.files} files</div></div>`).join("");
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
