@@ -44,7 +44,7 @@ Execution mode: 2 並列ストリーム（server / web）。各ストリーム�
 - Verify: `bun test server/src/labels.test.ts`
 
 ## T7: web 基盤（API クライアント・ログイン/登録・レイアウト）
-- [ ] Status
+- [x] Status
 - Done when: `bun test web/src/api.test.ts`（token 付与・エラー整形）がグリーンで、`make build` が通る
 - Depends on: T1（契約は spec）
 - Files: `web/src/{main.tsx,api.ts,api.test.ts,router.ts,styles.css}`, `web/src/pages/Login.tsx`, `web/src/components/Layout.tsx`
