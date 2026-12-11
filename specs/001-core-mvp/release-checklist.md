@@ -10,7 +10,7 @@
 - [x] expand-and-contract の現在段階: 追加のみ（削除段階は無い）
 - [x] backfill: 無し
 - [x] 冪等性: タスク作成は非冪等（同じ要求の再送で2件できる）。UI 側で送信中の多重送信を抑止（review round 1 W1）。非同期処理・キューは無い
-- [x] roll-forward 計画: データ破壊を伴う不具合は SQLite ファイルのバックアップ（起動前に `cp vikunja.db vikunja.db.bak`）から戻し、修正版を出す
+- [x] roll-forward 計画: データ破壊を伴う不具合は SQLite ファイルのバックアップ（起動前に `cp task-manager.db task-manager.db.bak`）から戻し、修正版を出す
 - [x] 大規模移行: 該当なし
 - [x] 新経路の logs: 1リクエスト1行 JSON（method, path, status, ms）、`/api/v1/health`。metrics / traces は無い（spec AC24 の範囲どおり）
 - [x] rollback.md: 不要（戻しにくい変更が無い）
@@ -22,6 +22,6 @@
 自動ロールバック・監視担当・発火検証の3項目は未充足。公開サーバーへのデプロイ前に、少なくとも死活監視（`/api/v1/health`）と DB バックアップの自動化を用意すること。ローカル / 個人のセルフホスト利用に限ればリリースを止める理由にはならないと判断し、依頼者に明示して確認を取る。
 
 ## 運用手順（runbook 抜粋）
-- 起動: `bun install && bun run build && VIKUNJA_JWT_SECRET=<32byte hex> bun run start`
+- 起動: `bun install && bun run build && TASK_MANAGER_JWT_SECRET=<32byte hex> bun run start`
 - JWT secret 未設定だと再起動でログインが切れる（全トークン無効化）
-- バックアップ: 停止中に `vikunja.db` をコピー（WAL 有効のため稼働中のコピーは `sqlite3 vikunja.db ".backup out.db"` を使う）
+- バックアップ: 停止中に `task-manager.db` をコピー（WAL 有効のため稼働中のコピーは `sqlite3 task-manager.db ".backup out.db"` を使う）

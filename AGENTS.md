@@ -5,7 +5,7 @@ Vikunja（セルフホスト型 ToDo / プロジェクト管理）の公開仕�
 ## Commands
 - Check（lint + 型 + テスト + web build）: `make check` — コミット前に必ずグリーンにする
 - Test 1ファイル: `bun test server/src/<file>.test.ts`
-- 起動: `bun run build && bun run start`（`http://localhost:3456`、API は `/api/v1`、DB は `VIKUNJA_DB` か既定 `./vikunja.db`）
+- 起動: `bun run build && bun run start`（`http://localhost:3456`、API は `/api/v1`、DB は `TASK_MANAGER_DB` か既定 `./task-manager.db`）
 - Web 開発: `bun run dev:server` と `bun run dev:web`（5173 → 3456 へ proxy）
 - 進捗ボード更新: `demo/progress.sh <phase|-> "<出来事>" [--check]`
 
@@ -24,7 +24,7 @@ Vikunja（セルフホスト型 ToDo / プロジェクト管理）の公開仕�
 - Always: `make check` をグリーンにしてからコミット。1タスク1コミット
 - Ask first: 依存パッケージの追加、DB スキーマの破壊的変更、spec.md の変更
 - Never: go-vikunja のソースコード（GitHub の .go / .vue / .ts）を読まない・貼らない。根拠は docs/cleanroom.md の許可リストだけ（クリーンルームの前提が崩れるため。代わりに公開 API ドキュメントと観測可能な挙動を使う）
-- Never: secrets や JWT 署名鍵をコミットしない（代わりに `VIKUNJA_JWT_SECRET` 環境変数。未設定時は起動ごとにランダム生成）
+- Never: secrets や JWT 署名鍵をコミットしない（代わりに `TASK_MANAGER_JWT_SECRET` 環境変数。未設定時は起動ごとにランダム生成）
 
 ## Owners
 - Spec / plan approver: リポジトリ利用者（このセッションの依頼者）

@@ -3,8 +3,8 @@ import { createApp } from "./app";
 import { openDb } from "./db";
 
 const port = Number(process.env.PORT ?? 3456);
-const db = openDb(process.env.VIKUNJA_DB ?? "./vikunja.db");
-const jwtSecret = process.env.VIKUNJA_JWT_SECRET || crypto.randomUUID() + crypto.randomUUID();
+const db = openDb(process.env.TASK_MANAGER_DB ?? "./task-manager.db");
+const jwtSecret = process.env.TASK_MANAGER_JWT_SECRET || crypto.randomUUID() + crypto.randomUUID();
 const app = createApp(db, { jwtSecret });
 const distDir = resolve(import.meta.dir, "../../web/dist");
 

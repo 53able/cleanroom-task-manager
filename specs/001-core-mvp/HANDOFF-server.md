@@ -54,4 +54,4 @@ spec.md の API 節を Bun + Hono 5 + bun:sqlite で実装し、AC1〜AC17・AC2
 - `server/src/app.ts`（createApp, ログ, エラー, info/health）、`db.ts`（MIGRATIONS）、`http.ts`（ErrorCode, 検証, ページング, 日付）、`auth.ts`
 - `server/src/repo/*.ts`（SQL と loadOwned*）、`server/src/routes/*.ts`、`server/src/testkit.ts`（テスト用 setup/login）
 - `bun test server` / `bunx biome check server` / `bunx tsc --noEmit -p tsconfig.json` / `make check`
-- 起動: `PORT=3456 VIKUNJA_DB=./vikunja.db VIKUNJA_JWT_SECRET=... bun server/src/main.ts`
+- 起動: `PORT=3456 TASK_MANAGER_DB=./task-manager.db TASK_MANAGER_JWT_SECRET=... bun server/src/main.ts`

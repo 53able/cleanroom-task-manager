@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "vikunja-cleanroom",
+      "name": "cleanroom-task-manager",
       "dependencies": {
         "hono": "^5.0.1",
         "react": "^19.3.1",

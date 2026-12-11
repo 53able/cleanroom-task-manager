@@ -33,7 +33,7 @@ export function Sidebar() {
   return (
     <aside className="sidebar">
       <a className="brand" href="#/">
-        Vikunja
+        Cleanroom Tasks
       </a>
       <nav aria-label="プロジェクト">
         <h2>プロジェクト</h2>

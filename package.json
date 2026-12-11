@@ -1,5 +1,5 @@
 {
-  "name": "vikunja-cleanroom",
+  "name": "cleanroom-task-manager",
   "private": true,
   "type": "module",
   "scripts": {
