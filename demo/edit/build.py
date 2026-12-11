@@ -36,35 +36,38 @@ MARK_COLOR, MARK_PAD, MARK_T = "0xF5C518", 5, 4
 
 # Crop boxes (x, y, w, h) on the 1440x900 board, all 16:10 so they scale into the footage area.
 # The 5th value lists edges where the crop cuts through content; those edges fade into the background.
-PHASES = (0, 0, 1000, 625, "r")    # header + pipeline (phases 1-4) + tasks: shows the phase moving
+FULL = (0, 0, 1440, 900, "")      # whole board (1440 -> 1504 is about native size, so it stays legible)
 TASKS = (20, 186, 752, 470, "")    # task list: shows tasks ticking off
 ACTIVITY = (768, 404, 656, 410, "b")  # activity log: newest event on top
 
 # Scenes: list of shots. Shots inside a scene are hard-cut; scenes are cross-faded.
 # shot = (source, start, end, speed, crop, chip, tone, caption, skill, sub) | ("card", kind, seconds)
 SCENES = [
-    [("card", "open", 5.5)],
-    [("card", "premise", 8.0)],
-    [(B1, 0, 213, 30, PHASES, "1 仕様", "", "書く前に質問し、受け入れ条件25件の仕様と11個のタスクにする",
-      "spec-interviewer", "上段の工程（スキル名）が左から右へ進み、下の TASKS に計画したタスクが並ぶ")],
-    [(B2, 0, 1098, 110, TASKS, "2 実装", "", "2体のエージェントが server と web を並列に実装",
-      "task-executor-handoff", "server 側（T1〜T6）と web 側（T7〜T11）のチェックが同時に埋まっていく")],
+    [("card", "open", 8.0)],
+    [("card", "premise", 15.0)],
+    [(B1, 146, 182, 4, FULL, "仕様・計画", "", "書く前に質問し、受け入れ条件25件の仕様と11個のタスクにする",
+      "spec-interviewer", "強調が plan-and-decompose（計画）へ移り、作業ログに「spec.md 完成: AC25件」、左に T1〜T11 が出る")],
+    [(B2, 0, 1098, 110, TASKS, "実装", "", "2体のエージェントが server と web を並列に実装",
+      "task-executor-handoff", "T1〜T6 が server、T7〜T10 が web。2体が並行して埋める。T11 は結合後")],
     [
-        (APP, 1.5, 6.9, 2.0, None, "動作確認", "ok", "新規ユーザーとして登録し、ログインする",
-         "", "パスワードは argon2id でハッシュ化して保存。黄色の枠が操作した箇所"),
-        (APP, 8.2, 14.0, 1.6, None, "動作確認", "ok", "プロジェクトを作り、やることを書き出す", "", "タスクは Enter で続けて追加できる"),
-        (APP, 14.0, 20.9, 1.2, None, "動作確認", "ok", "期限・優先度・ラベル・列を1画面で編集する", "", "右側の詳細パネルで編集し、「保存」でまとめて送る"),
-        (APP, 20.9, 24.9, 1.1, None, "動作確認", "ok", "完了にすると、カンバンの Done 列へ自動で移る", "", "完了の印と Done 列は連動している"),
-        (APP, 25.6, 27.6, 1.0, None, "動作確認", "ok", "再読み込みしても列とログイン状態は保たれる", "", "データは SQLite に保存。ログインは72時間有効"),
+        (APP, 1.5, 6.9, 1.2, None, "動作確認", "ok", "新規登録して、ログインする", "", "黄色の枠が、いま操作している箇所"),
+        (APP, 8.2, 14.0, 1.2, None, "動作確認", "ok", "プロジェクトを作り、タスクを3件追加する", "", "タスクは Enter で続けて追加できる"),
+        (APP, 14.0, 20.4, 1.0, None, "動作確認", "ok", "タスク #2 の期限・優先度・ラベル・列を編集して保存する",
+         "", "編集は右の詳細パネルで行い、「保存」でまとめて送る"),
+        (APP, 20.4, 24.9, 0.85, None, "動作確認", "ok", "タスク #3 を完了にすると、カンバンの Done 列へ移る", "", "完了の印と Done 列は連動している"),
     ],
-    [(B3, 0, 340, 60, ACTIVITY, "3 レビュー", "", "書いた本人ではなく、記憶を持たないレビュアーが見る",
-      "adversarial-review-gate", "実装の会話を渡されていない2人が、server と web を別々に判定する")],
-    [("card", "turn", 7.5)],
-    [(B3, 336, 832, 80, ACTIVITY, "4 修正", "", "指摘を再現するテストを先に書いてから直す",
-      "task-executor-handoff", "テストが失敗することを確かめてから直し、通ることを確かめる")],
-    [(B3, 832, 1240, 70, ACTIVITY, "5 再レビュー", "ok", "別の目がもう一度確かめて APPROVE",
-      "adversarial-review-gate", "画面はアクティビティログ。新しい出来事ほど上に出る")],
-    [("card", "end", 6.0)],
+    [(B3, 0, 340, 45, ACTIVITY, "レビュー", "", "書いた本人ではなく、実装の会話を知らない別のレビュアーが見る",
+      "adversarial-review-gate", "画面は作業ログ（実際の時:分）。最上段が最新：「2人の独立レビュアーで並列レビュー中」")],
+    [("card", "turn", 18.0)],
+    [(B3, 336, 850, 62, ACTIVITY, "修正", "", "server と web の指摘を修正し、指摘ごとにテストを足す",
+      "task-executor-handoff", "ログに、レビュー結果（00:29）と server・web の修正（00:33・00:36）が積まれる")],
+    [
+        (B3, 850, 1185, 60, ACTIVITY, "再レビュー", "", "直ったかどうかを、別の目がもう一度確かめる",
+         "adversarial-review-gate", "ログに「修正1回目完了（80 tests）」と、リリース前確認の下書きが出る"),
+        (B3, 1185, 1240, 14, ACTIVITY, "再レビュー", "ok", "再レビューで APPROVE",
+         "adversarial-review-gate", "「00:43 再レビュー APPROVE」の行。その上に振り返り（00:44）が積まれる"),
+    ],
+    [("card", "end", 10.0)],
 ]
 
 
